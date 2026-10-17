@@ -1,23 +1,28 @@
 """Focused contracts for agent open API permissions, pricing and payment state."""
 from decimal import Decimal
 from datetime import datetime, timedelta
+import asyncio
 import hashlib
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from starlette.responses import Response
+from fastapi import FastAPI, HTTPException
+import httpx
 
 from app.database import Base
 from app.core.dependencies import OpenApiUserPrincipal, require_open_api_user_for_agent
 from app.models.agent import Agent, AgentOpenApiIdempotency, AgentOpenApiKey
 from app.models.payment import PaymentRechargeOrder
-from app.schemas.user import ApiKeyCreateRequest, ApiKeyDailyLimitUpdate, ApiKeyGroupBindingUpdate, RegisterRequest
-from app.models.user import SysUser
-from app.models.model import ModelGroup
+from app.schemas.agent_open_api import OpenApiRegisterRequest
+from app.schemas.user import ApiKeyCreateRequest, ApiKeyDailyLimitUpdate, ApiKeyGroupBindingUpdate
+from app.models.user import SysUser, UserApiKey
+from app.models.model import ModelChannelMapping, ModelGroup
 from app.services.agent_open_api_key_service import AgentOpenApiKeyService, AgentOpenApiPrincipal
 from app.services.agent_open_api_service import AgentOpenApiService
 from app.services.agent_service import AgentService
@@ -26,9 +31,17 @@ from app.services.auth_service import AuthService
 from app.services.email_verification_service import EmailVerificationService
 from app.services.api_key_service import ApiKeyService
 from app.services.log_service import LogService
-from app.api.agent.open_v1 import open_api_create_user_api_key, open_api_register
+from app.api.agent.open_v1 import (
+    open_api_create_user_api_key,
+    open_api_register,
+    open_api_user_api_key_group_options,
+    router as open_api_router,
+)
 from app.core.security import hash_secret
+from app.core.exceptions import ServiceException, register_exception_handlers
+from app.core.redis_client import redis_client
 from app.services.payment_service import PaymentService
+from app.services.auth_rate_limit_service import AuthRateLimitService
 
 
 def test_scope_contract_rejects_unknown_scope():
@@ -152,16 +165,14 @@ def test_open_api_site_context_uses_saved_agent_domain(open_api_key_db):
         assert context.resolved_from == "agent_open_api_key"
 
 
-def test_register_code_storage_is_agent_scoped_and_one_time(monkeypatch):
+def test_email_code_storage_is_one_time(monkeypatch):
     from app.config import settings
 
     email = "alice@example.test"
     code = "123456"
-    cache_key_7 = EmailVerificationService._cache_key(email, "register", 7)
-    cache_key_8 = EmailVerificationService._cache_key(email, "register", 8)
-    assert cache_key_7 != cache_key_8
+    cache_key = EmailVerificationService._cache_key(email, "register")
     memory = {
-        cache_key_7: (
+        cache_key: (
             '{"hash":"' + hash_secret(code, salt=email) + '","expires_at":9999999999}',
             9999999999,
         ),
@@ -170,11 +181,11 @@ def test_register_code_storage_is_agent_scoped_and_one_time(monkeypatch):
     monkeypatch.setattr("app.services.email_verification_service.redis_client.get", lambda _key: None)
     monkeypatch.setattr(EmailVerificationService, "_memory_codes", memory)
     with pytest.raises(Exception) as exc:
-        EmailVerificationService.verify_code(email, code, purpose="register", agent_id=8)
+        EmailVerificationService.verify_code(email, code, purpose="password_reset")
     assert getattr(exc.value, "error_code", None) == "EMAIL_CODE_INVALID"
-    EmailVerificationService.verify_code(email, code, purpose="register", agent_id=7)
+    EmailVerificationService.verify_code(email, code, purpose="register")
     with pytest.raises(Exception) as exc:
-        EmailVerificationService.verify_code(email, code, purpose="register", agent_id=7)
+        EmailVerificationService.verify_code(email, code, purpose="register")
     assert getattr(exc.value, "error_code", None) == "EMAIL_CODE_INVALID"
 
 
@@ -197,13 +208,81 @@ def test_open_api_register_uses_key_agent_not_request_site_headers(monkeypatch, 
         ], "client": ("127.0.0.1", 12345), "server": ("api.test", 443),
         "scheme": "https", "query_string": b"",
     })
-    data = RegisterRequest(username="alice", email="alice@example.com", password="password123", email_code="123456")
+    data = OpenApiRegisterRequest(username="alice", email="alice@example.com", password="password123")
     response = Response()
     result = open_api_register(data, request, response, db=MagicMock(), principal=principal)
     assert captured["trusted_agent_id"] == 7
+    assert "email_code" not in captured
     assert "request_host" not in captured and "x_site_host" not in captured
     assert result.data["user"]["agent_id"] == 7
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_open_api_register_schema_does_not_accept_email_code():
+    with pytest.raises(ValidationError):
+        OpenApiRegisterRequest(
+            username="alice",
+            email="alice@example.com",
+            password="password123",
+            email_code="123456",
+        )
+
+
+def test_open_api_register_email_code_route_is_removed():
+    assert not any(route.path.endswith("/auth/email-code") for route in open_api_router.routes)
+
+
+@pytest.mark.parametrize("trusted_agent_id", [None, 7])
+def test_auth_register_keeps_email_verification_for_web_only(monkeypatch, trusted_agent_id):
+    class Query:
+        def filter(self, *_args, **_kwargs):
+            return self
+
+        def first(self):
+            return None
+
+    class Db:
+        def __init__(self):
+            self.added = []
+
+        def query(self, *_args, **_kwargs):
+            return Query()
+
+        def add(self, item):
+            self.added.append(item)
+
+        def flush(self):
+            self.added[0].id = 123
+
+        def commit(self):
+            pass
+
+        def refresh(self, _item):
+            pass
+
+    context = SimpleNamespace(agent_id=trusted_agent_id, host="agent.test", resolved_from="test")
+    monkeypatch.setattr(AgentService, "get_open_api_site_context", lambda *_args, **_kwargs: context)
+    monkeypatch.setattr(AgentService, "is_self_register_allowed", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(AgentService, "get_site_context_from_request", lambda *_args, **_kwargs: context)
+    monkeypatch.setattr(AgentService, "normalize_host", lambda _host: None)
+    monkeypatch.setattr("app.services.auth_service.hash_password", lambda _password: "hashed")
+    monkeypatch.setattr("app.services.auth_service.create_access_token", lambda _claims: "jwt")
+    verify_code = MagicMock()
+    monkeypatch.setattr(EmailVerificationService, "verify_code", verify_code)
+
+    AuthService.register(
+        Db(),
+        username="alice",
+        email="alice@example.com",
+        password="password123",
+        email_code=None,
+        trusted_agent_id=trusted_agent_id,
+    )
+
+    if trusted_agent_id is None:
+        verify_code.assert_called_once_with("alice@example.com", "", purpose="register")
+    else:
+        verify_code.assert_not_called()
 
 
 def test_open_api_user_key_create_checks_scope_and_uses_verified_user(monkeypatch):
@@ -270,6 +349,114 @@ def test_open_api_read_wrappers_force_tenant_filter(monkeypatch):
     assert list_logs.call_args.kwargs["request_id"] == "request-7"
 
 
+def test_open_api_recharge_records_reject_reversed_date_range():
+    with pytest.raises(Exception) as exc:
+        AgentCashService.list_agent_open_api_recharge_orders(
+            MagicMock(),
+            agent_id=7,
+            start_date="2026-10-20",
+            end_date="2026-10-19",
+        )
+    assert getattr(exc.value, "error_code", None) == "INVALID_DATE_RANGE"
+
+
+def test_rate_limit_response_includes_retry_after(monkeypatch):
+    key = "agent-open-test-rate-after"
+    AuthRateLimitService._memory_buckets.pop(f"auth_rate:{key}", None)
+    monkeypatch.setattr(redis_client, "client", None)
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.get("/limited")
+    def limited():
+        AuthRateLimitService.check(key, limit=1, window_seconds=60)
+        return {"ok": True}
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            first = await client.get("/limited")
+            second = await client.get("/limited")
+            return first, second
+
+    first, second = asyncio.run(run())
+    assert first.status_code == 200
+    assert second.status_code == 429
+    assert second.json()["code"] == "RATE_LIMITED"
+    assert int(second.headers["Retry-After"]) >= 1
+
+
+def test_redis_rate_limit_uses_window_ttl_for_retry_after(monkeypatch):
+    class Redis:
+        calls = 1
+
+        def incr(self, _key):
+            self.calls += 1
+            return self.calls
+
+        def expire(self, _key, _seconds):
+            return True
+
+        def ttl(self, _key):
+            return 17
+
+    monkeypatch.setattr(redis_client, "client", Redis())
+    with pytest.raises(ServiceException) as exc:
+        AuthRateLimitService.check("agent-open-test-redis-rate-after", limit=1, window_seconds=60)
+    assert exc.value.status_code == 429
+    assert exc.value.headers["Retry-After"] == "17"
+
+
+def test_all_other_429_service_errors_receive_retry_after():
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    @app.get("/capacity-full")
+    def capacity_full():
+        raise ServiceException(429, "capacity full", "PAYMENT_WAIT_CAPACITY_REACHED")
+
+    @app.get("/http-limited")
+    def http_limited():
+        raise HTTPException(429, "limited")
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            capacity_response = await client.get("/capacity-full")
+            http_response = await client.get("/http-limited")
+            return capacity_response, http_response
+
+    capacity_response, http_response = asyncio.run(run())
+    assert capacity_response.status_code == 429
+    assert capacity_response.headers["Retry-After"] == "1"
+    assert http_response.status_code == 429
+    assert http_response.headers["Retry-After"] == "1"
+
+
+def test_unknown_http_path_uses_unified_response_shape():
+    app = FastAPI()
+    register_exception_handlers(app)
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://test",
+        ) as client:
+            return await client.get("/path-that-does-not-exist")
+
+    response = asyncio.run(run())
+    assert response.status_code == 404
+    assert response.json() == {
+        "code": "NOT_FOUND",
+        "message": "请求路径不存在",
+        "data": None,
+    }
+
+
 def test_user_api_key_group_schema_matches_page_payload_and_rejects_unified_overrides():
     assert ApiKeyCreateRequest.model_validate({
         "name": "desktop",
@@ -291,6 +478,37 @@ def test_user_api_key_group_schema_matches_page_payload_and_rejects_unified_over
     assert ApiKeyDailyLimitUpdate.model_validate({"daily_limit_usd": None}).daily_limit_usd is None
     with pytest.raises(Exception):
         ApiKeyGroupBindingUpdate.model_validate({"group_mode": "unified", "group_id": 12})
+
+
+def test_open_api_group_options_match_user_api_key_page_response():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(engine, tables=[
+        ModelGroup.__table__, ModelChannelMapping.__table__, UserApiKey.__table__,
+    ])
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    with factory.begin() as db:
+        db.add_all([
+            ModelGroup(id=21, model_series="gpt", code="gpt-default", name="GPT Default", multiplier=1, enabled=1, is_default=1),
+            ModelGroup(id=22, model_series="gpt", code="gpt-special", name="GPT Special", multiplier=1.2, enabled=1, is_default=0),
+            ModelGroup(id=23, model_series="claude", code="claude-off", name="Claude Disabled", multiplier=1, enabled=0, is_default=0),
+        ])
+    principal = AgentOpenApiPrincipal(
+        agent_id=7, key_id=3, key_prefix="agk_test",
+        scopes=("user.api_key.create",), frontend_domain="agent.test",
+    )
+    user = OpenApiUserPrincipal(user_id=11, agent_id=7, role="user", username="alice", token_version=0)
+    try:
+        with factory() as db:
+            result = open_api_user_api_key_group_options(Response(), db, principal, user)
+        options = result.data
+        assert set(options) == {"series", "model_series", "groups", "groups_by_series"}
+        assert options["series"] == options["model_series"]
+        assert "unified" not in options and "special" not in options
+        assert [item["id"] for item in options["groups"]] == [21, 22]
+        assert options["groups_by_series"]["gpt"] == options["groups"]
+        assert options["series"][0]["default_group_id"] == 21
+    finally:
+        engine.dispose()
 
 
 @pytest.mark.parametrize("code,expected", [("a", 1), ("b", 2), ("c", 3), ("d", 4), ("e", 5), ("f", 6), ("g", 7)])

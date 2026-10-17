@@ -178,7 +178,7 @@ import {
 } from '@/api/agent'
 
 const scopeOptions = [
-  { value: 'auth.register', label: '用户注册与验证码', description: '发送注册验证码并创建代理下的终端用户。' },
+  { value: 'auth.register', label: '用户注册', description: '创建代理下的终端用户，无需注册邮箱验证码。' },
   { value: 'auth.login', label: '用户登录', description: '验证用户凭据并签发用户 JWT、返回美元余额。' },
   { value: 'user.recharge', label: '用户在线充值', description: '创建支付宝/微信充值订单，并同步等待支付状态。' },
   { value: 'user.api_key.create', label: '创建用户模型 API Key', description: '读取可用分组选项并为登录用户创建模型调用 Key。' },

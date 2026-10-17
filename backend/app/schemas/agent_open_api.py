@@ -4,7 +4,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class AgentOpenApiKeyCreate(BaseModel):
@@ -17,15 +17,12 @@ class AgentOpenApiKeyScopesUpdate(BaseModel):
     scopes: list[str] = Field(..., min_length=1, max_length=6)
 
 
-class OpenApiEmailCodeRequest(BaseModel):
-    email: EmailStr
-
-
 class OpenApiRegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     username: str = Field(..., min_length=3, max_length=64)
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=128)
-    email_code: str | None = Field(default=None, min_length=4, max_length=12)
     invite_code: str | None = Field(default=None, max_length=32)
 
 

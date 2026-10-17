@@ -91,12 +91,15 @@ class AuthService:
         if db.query(SysUser).filter(SysUser.email == email).first():
             raise ServiceException(400, "邮箱已被注册", "DUPLICATE_EMAIL")
 
-        EmailVerificationService.verify_code(
-            email,
-            email_code or "",
-            purpose="register",
-            agent_id=int(trusted_agent_id) if trusted_agent_id is not None else None,
-        )
+        # Open API registration is authorized by its trusted agent API key and
+        # does not use the browser email verification flow. Keep verification
+        # mandatory for ordinary self-service registrations.
+        if trusted_agent_id is None:
+            EmailVerificationService.verify_code(
+                email,
+                email_code or "",
+                purpose="register",
+            )
 
         # Create user
         user = SysUser(

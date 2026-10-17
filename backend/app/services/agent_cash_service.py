@@ -45,6 +45,8 @@ class AgentCashService:
     ) -> tuple[datetime | None, datetime | None]:
         start_dt = AgentCashService._parse_date(start_date, "开始日期")
         end_dt = AgentCashService._parse_date(end_date, "结束日期")
+        if start_dt and end_dt and start_dt > end_dt:
+            raise ServiceException(400, "开始日期不能晚于结束日期", "INVALID_DATE_RANGE")
         upper_dt = end_dt.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1) if end_dt else None
 
         if str(time_field or "created_at").strip() != "paid_at":

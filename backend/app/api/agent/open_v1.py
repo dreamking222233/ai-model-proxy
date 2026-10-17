@@ -14,20 +14,18 @@ from app.core.dependencies import (
     require_open_api_user_for_agent,
 )
 from app.core.exceptions import ServiceException
-from app.database import SessionLocal, get_db
+from app.database import get_db
 from app.models.log import UserBalance
 from app.services.agent_cash_service import AgentCashService
 from app.services.log_service import LogService
 from app.schemas.common import ResponseModel
-from app.schemas.agent_open_api import OpenApiEmailCodeRequest, OpenApiRechargeOrderRequest
-from app.schemas.user import ApiKeyCreateRequest, RegisterRequest, LoginRequest
+from app.schemas.agent_open_api import OpenApiRechargeOrderRequest, OpenApiRegisterRequest
+from app.schemas.user import ApiKeyCreateRequest, LoginRequest
 from app.services.agent_open_api_key_service import AgentOpenApiPrincipal, AgentOpenApiKeyService
 from app.services.agent_open_api_service import AgentOpenApiService
-from app.services.agent_service import AgentService
 from app.services.api_key_service import ApiKeyService
 from app.services.auth_rate_limit_service import AuthRateLimitService
 from app.services.auth_service import AuthService
-from app.services.email_verification_service import EmailVerificationService
 
 router = APIRouter(prefix="/api/agent/open/v1", tags=["代理开放接口"])
 
@@ -62,29 +60,9 @@ def _rate_limit(action: str, request: Request, principal: AgentOpenApiPrincipal,
     AuthRateLimitService.check(key, limit=limit, window_seconds=window)
 
 
-@router.post("/auth/email-code", response_model=ResponseModel)
-def send_open_api_email_code(
-    data: OpenApiEmailCodeRequest,
-    request: Request,
-    response: Response,
-    principal: AgentOpenApiPrincipal = Depends(get_agent_open_api_principal),
-):
-    _require_scope(principal, "auth.register")
-    email = str(data.email)
-    _rate_limit("email-code", request, principal, email.lower(), 5, 3600)
-    db = SessionLocal()
-    try:
-        AgentService.get_open_api_site_context(db, principal.agent_id, require_register=True)
-    finally:
-        db.close()
-    EmailVerificationService.send_code(email, purpose="register", agent_id=principal.agent_id)
-    response.headers["Cache-Control"] = "no-store"
-    return ResponseModel(message="验证码已发送")
-
-
 @router.post("/auth/register", response_model=ResponseModel)
 def open_api_register(
-    data: RegisterRequest,
+    data: OpenApiRegisterRequest,
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
@@ -97,7 +75,6 @@ def open_api_register(
         username=data.username,
         email=str(data.email),
         password=data.password,
-        email_code=data.email_code,
         invite_code=data.invite_code,
         trusted_agent_id=principal.agent_id,
     )

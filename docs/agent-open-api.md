@@ -19,7 +19,7 @@ Scope 对照：
 
 | Scope | 允许的操作 |
 |---|---|
-| `auth.register` | 发注册验证码、注册用户 |
+| `auth.register` | 注册用户 |
 | `auth.login` | 用户登录 |
 | `user.recharge` | 创建充值订单、同步等待支付 |
 | `user.api_key.create` | 读取模型分组选项、创建用户模型 API Key |
@@ -28,26 +28,15 @@ Scope 对照：
 
 ## 认证接口
 
-### 发送注册验证码
-
-`POST /auth/email-code`，需要 `auth.register`。验证码用途固定为注册，并按代理、邮箱隔离。
-
-```json
-{ "email": "user@example.com" }
-```
-
-返回：`data.message`。
-
 ### 注册用户
 
-`POST /auth/register`，需要 `auth.register`。字段沿用现有注册页面。
+`POST /auth/register`，需要 `auth.register`。开放 API 注册不发送或校验邮箱验证码；邮箱仍须符合格式要求，但接口不验证邮箱所有权。代理自助注册开关和接口限流仍生效。
 
 ```json
 {
   "username": "alice",
   "email": "user@example.com",
   "password": "password",
-  "email_code": "123456",
   "invite_code": "可选"
 }
 ```
@@ -72,7 +61,7 @@ Scope 对照：
 
 `GET /user/api-keys/group-options`
 
-返回与 `/user/api-keys` 页相同的选项，包括 `unified`、`special`、`groups`、`groups_by_series`。请把该响应作为创建表单的数据来源，不能自行构造/猜测分组 ID。
+返回与 `/user/api-keys` 页相同的分组选项，字段固定为 `series`、`model_series`、`groups`、`groups_by_series`。`series` 与 `model_series` 是模型系列数组，每项包含 `value`、`label`、`default_group_id` 和 `groups`；`groups` 是启用分组数组，`groups_by_series` 按系列值索引分组数组。`unified`、`special` 是创建请求的 `group_mode` 值，不是选项响应字段。请把该响应作为创建表单的数据来源，不能自行构造/猜测分组 ID。
 
 ### 创建 Key
 
@@ -167,11 +156,11 @@ curl -X POST "$API_BASE/api/agent/open/v1/users/recharge-orders/ORDER_NO/wait" \
 
 `GET /agent/payments`，需要 `agent.recharge_records`。
 
-可选筛选：`page`（默认 1）、`page_size`（默认 20，最大 100）、`user_id`、`status`（`pending`/`paid`/`closed`/`failed`）、`payment_channel`（`alipay`/`wechat`）、`recharge_type`（`balance`/`image_credit`/`subscription`）、`start_date`、`end_date`（`YYYY-MM-DD`）。响应为 `data.list`、`total`、`page`、`page_size`。租户范围始终固定为当前代理。
+可选筛选：`page`（默认 1）、`page_size`（默认 20，最大 100）、`user_id`、`status`（`pending`/`paid`/`closed`/`failed`）、`payment_channel`（`alipay`/`wechat`）、`recharge_type`（`balance`/`image_credit`/`subscription`）、`start_date`、`end_date`（`YYYY-MM-DD`）。开始日期晚于结束日期时返回 400 `INVALID_DATE_RANGE`。响应为 `data.list`、`total`、`page`、`page_size`。租户范围始终固定为当前代理。
 
 ## 常见错误
 
-常见 HTTP/业务状态包括：400 参数错误、401 API Key/JWT 无效或到期、403 scope/代理/功能开关不允许、404 用户/订单/请求记录不存在、409 幂等冲突/处理中、422 请求字段校验失败、429 频率或等待并发限制、500 内部错误、503 支付渠道暂不可用。相同幂等请求仍处于创建中时，409 响应还会带 `Retry-After` 响应头，单位为秒，客户端应在该时间后使用原幂等键重试。响应的 `code` 是业务错误码，`message` 是面向调用方的说明。
+常见 HTTP/业务状态包括：400 参数错误、401 API Key/JWT 无效或到期、403 scope/代理/功能开关不允许、404 用户/订单/请求记录不存在、409 幂等冲突/处理中、422 请求字段校验失败、429 频率或等待并发限制、500 内部错误、503 支付渠道暂不可用。429 响应会带 `Retry-After` 响应头，单位为秒，客户端应在该时间后重试。相同幂等请求仍处于创建中时，409 响应还会带 `Retry-After` 响应头，单位为秒，客户端应在该时间后使用原幂等键重试。未知路径也使用统一 `{code,message,data}` 响应体。响应的 `code` 是业务错误码，`message` 是面向调用方的说明。
 
 ## 浏览器与并发配置
 

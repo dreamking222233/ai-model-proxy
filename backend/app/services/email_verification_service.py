@@ -25,16 +25,15 @@ class EmailVerificationService:
         return str(email or "").strip().lower()
 
     @classmethod
-    def _cache_key(cls, email: str, purpose: str, agent_id: int | None = None) -> str:
-        tenant = f"agent:{int(agent_id)}:" if agent_id is not None else ""
-        return f"email_code:{tenant}{purpose}:{cls._normalize_email(email)}"
+    def _cache_key(cls, email: str, purpose: str) -> str:
+        return f"email_code:{purpose}:{cls._normalize_email(email)}"
 
     @staticmethod
     def _smtp_ready() -> bool:
         return bool(settings.SMTP_HOST and settings.SMTP_FROM)
 
     @classmethod
-    def send_code(cls, email: str, *, purpose: str = "register", agent_id: int | None = None) -> None:
+    def send_code(cls, email: str, *, purpose: str = "register") -> None:
         normalized_email = cls._normalize_email(email)
         if not normalized_email:
             raise ServiceException(400, "邮箱不能为空", "INVALID_EMAIL")
@@ -47,7 +46,7 @@ class EmailVerificationService:
             "hash": hash_secret(code, salt=normalized_email),
             "expires_at": int(time.time()) + expire_seconds,
         })
-        cache_key = cls._cache_key(normalized_email, purpose, agent_id)
+        cache_key = cls._cache_key(normalized_email, purpose)
         if not redis_client.set(cache_key, payload, ex=expire_seconds):
             with cls._memory_lock:
                 cls._memory_codes[cache_key] = (payload, time.time() + expire_seconds)
@@ -77,7 +76,6 @@ class EmailVerificationService:
         code: str,
         *,
         purpose: str = "register",
-        agent_id: int | None = None,
     ) -> None:
         if not settings.EMAIL_VERIFICATION_REQUIRED:
             return
@@ -86,7 +84,7 @@ class EmailVerificationService:
         if not normalized_code:
             raise ServiceException(400, "请输入邮箱验证码", "EMAIL_CODE_REQUIRED")
 
-        cache_key = cls._cache_key(normalized_email, purpose, agent_id)
+        cache_key = cls._cache_key(normalized_email, purpose)
         raw = redis_client.get(cache_key)
         memory_fallback = False
         if not raw:

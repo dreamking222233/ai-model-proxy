@@ -5,6 +5,7 @@ from typing import Mapping
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 class ServiceException(Exception):
@@ -80,8 +81,29 @@ def _serialize_validation_errors(errors: list[dict]) -> list[dict]:
 def register_exception_handlers(app: FastAPI) -> None:
     """Register global exception handlers on the FastAPI application."""
 
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        status_code = int(exc.status_code)
+        if status_code == 404:
+            error_code = "NOT_FOUND"
+            message = "请求路径不存在"
+        else:
+            error_code = "HTTP_ERROR"
+            message = str(exc.detail or "请求失败")
+        headers = dict(exc.headers or {})
+        if status_code == 429 and not any(name.lower() == "retry-after" for name in headers):
+            headers["Retry-After"] = "1"
+        return JSONResponse(
+            status_code=status_code,
+            content={"code": error_code, "message": message, "data": None},
+            headers=headers or None,
+        )
+
     @app.exception_handler(ServiceException)
     async def service_exception_handler(request: Request, exc: ServiceException) -> JSONResponse:
+        headers = dict(exc.headers or {})
+        if exc.status_code == 429 and not any(name.lower() == "retry-after" for name in headers):
+            headers["Retry-After"] = "1"
         return JSONResponse(
             status_code=exc.status_code,
             content={
@@ -89,7 +111,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 "message": exc.detail,
                 "data": None,
             },
-            headers=exc.headers or None,
+            headers=headers or None,
         )
 
     @app.exception_handler(RequestValidationError)

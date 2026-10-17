@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from math import ceil
 from collections import defaultdict, deque
 
 from app.core.exceptions import ServiceException
@@ -38,7 +39,19 @@ class AuthRateLimitService:
                 if current == 1:
                     client.expire(redis_key, window_seconds)
                 if current > limit:
-                    raise ServiceException(429, "请求过于频繁，请稍后再试", "RATE_LIMITED")
+                    retry_after = window_seconds
+                    try:
+                        ttl = int(client.ttl(redis_key))
+                        if ttl >= 0:
+                            retry_after = max(1, ttl)
+                    except Exception:
+                        pass
+                    raise ServiceException(
+                        429,
+                        "请求过于频繁，请稍后再试",
+                        "RATE_LIMITED",
+                        headers={"Retry-After": str(max(1, retry_after))},
+                    )
                 return
             except ServiceException:
                 raise
@@ -50,5 +63,11 @@ class AuthRateLimitService:
         while bucket and bucket[0] <= now - window_seconds:
             bucket.popleft()
         if len(bucket) >= limit:
-            raise ServiceException(429, "请求过于频繁，请稍后再试", "RATE_LIMITED")
+            retry_after = max(1, ceil(bucket[0] + window_seconds - now))
+            raise ServiceException(
+                429,
+                "请求过于频繁，请稍后再试",
+                "RATE_LIMITED",
+                headers={"Retry-After": str(retry_after)},
+            )
         bucket.append(now)

@@ -14,6 +14,8 @@ from app.services.cache_simulation_state_service import CacheSimulationStateServ
 class CacheSimulationIdentityService:
     MAX_MESSAGES = 2048
     MAX_BYTES = 4 * 1024 * 1024
+    MUTABLE_TAIL_MESSAGES = 2
+    MIN_STABLE_PREFIX_MESSAGES = 8
     SESSION_HEADERS = ("x-claude-code-session-id", "x-relay-session-id", "x-conversation-id",
                        "x-claude-conversation-id")
 
@@ -72,6 +74,12 @@ class CacheSimulationIdentityService:
         encoded = canonical_json(normalized).encode()
         complete = bool(messages) and len(messages) <= cls.MAX_MESSAGES and len(encoded) <= cls.MAX_BYTES
         hashes = [hashlib.sha256(canonical_json(m).encode()).hexdigest() for m in normalized] if complete else []
+        # Instructions can also live inside OpenAI/Responses message arrays.
+        # Keep their positions and full hashes immutable across a tail edit.
+        instruction_hash = hashlib.sha256(canonical_json([
+            [i, hashes[i]] for i, message in enumerate(normalized)
+            if isinstance(message, dict) and message.get("role") in {"system", "developer"}
+        ]).encode()).hexdigest() if complete else None
         # System/tool changes must not make unrelated conversations share a prefix.
         system = data.get("instructions") if protocol == "responses" else data.get("system")
         context_hash = hashlib.sha256(canonical_json(strip_cache([system, data.get("tools")])).encode()).hexdigest()
@@ -82,7 +90,8 @@ class CacheSimulationIdentityService:
         fingerprint = hashlib.sha256(canonical_json([context_hash, hashes]).encode()).hexdigest()
         return {"session": session, "agent": agent, "source": source, "ambiguous": ambiguous,
                 "parent_id": cls.valid_id(parent_id or data.get("previous_response_id")),
-                "hashes": hashes, "context_hash": context_hash, "fingerprint": fingerprint,
+                "hashes": hashes, "context_hash": context_hash, "instruction_hash": instruction_hash,
+                "fingerprint": fingerprint,
                 "complete": complete, "has_new_turn": has_new_turn, "protocol": protocol}
 
     @staticmethod
@@ -94,6 +103,27 @@ class CacheSimulationIdentityService:
         return bool(old and identity.get("complete")
                     and identity.get("context_hash") == state.get("context_hash")
                     and len(new) > len(old) and new[:len(old)] == old)
+
+    @classmethod
+    def is_tail_extension(cls, identity: dict, state: dict) -> bool:
+        """Evidence for an explicit session only; never use for candidate lookup.
+
+        Clients may revise the last few messages before appending a new turn.
+        Keep the stable history intact so one tail edit does not strand a live
+        session on an obsolete prefix until its fixed cache window expires.
+        """
+        old = state.get("hashes") or []
+        new = identity.get("hashes") or []
+        stable_count = len(old) - cls.MUTABLE_TAIL_MESSAGES
+        return bool(identity.get("complete")
+                    and identity.get("context_hash") == state.get("context_hash")
+                    # Old windows gain this evidence on the next strict
+                    # continuation. Unknown historical roles are not mutable.
+                    and state.get("instruction_hash")
+                    and identity.get("instruction_hash") == state["instruction_hash"]
+                    and stable_count >= cls.MIN_STABLE_PREFIX_MESSAGES
+                    and len(new) > len(old)
+                    and new[:stable_count] == old[:stable_count])
 
     @classmethod
     def bind(cls, identity: dict, scope_data: dict, state_service: CacheSimulationStateService) -> dict:

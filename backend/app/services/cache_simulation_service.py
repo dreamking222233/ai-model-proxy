@@ -192,16 +192,20 @@ class CacheSimulationService:
         if state and state.get("fingerprint") == identity.get("fingerprint"):
             return None, "skipped", "duplicate_context"
         prefix = bool(state and Identity.is_prefix(identity, state))
-        if state and not prefix and not identity.get("has_new_turn"):
+        lineage = binding.get("source") == "response_lineage"
+        strong = binding.get("strong", False)
+        tail_extension = bool(state and strong and not lineage and not prefix
+                              and raw.context > state["previous_L"]
+                              and Identity.is_tail_extension(identity, state))
+        history_extension = prefix or tail_extension
+        if state and not history_extension and not identity.get("has_new_turn"):
             # A session-only match cannot replace either an observing or an
             # active history without proof of a new turn.
             return None, "skipped", "non_continuation"
-        lineage = binding.get("source") == "response_lineage"
-        strong = binding.get("strong", False)
         compression = bool(state and strong and raw.context < state["previous_L"])
-        # Strict prefix growth is sufficient evidence of a new request. Keep
-        # the turn check for session-only matches and compaction without it.
-        continuation = bool(state and (prefix or identity.get("has_new_turn")) and (
+        # Stable history plus bounded tail changes may also prove a new turn
+        # for an explicit session. It must still grow in actual input tokens.
+        continuation = bool(state and (history_extension or identity.get("has_new_turn")) and (
             compression or (raw.context > state["previous_L"] and (prefix or strong or lineage))))
         good = raw.read * 1000 >= raw.total * 800
         if state and state.get("stage") == "active" and not good and not continuation:
@@ -231,6 +235,7 @@ class CacheSimulationService:
                 outcome, reason = "observing", "confirmed_compaction" if compression else "collecting_samples"
         proposed.update(revision=int(proposed["revision"]) + 1, previous_L=raw.context,
                         fingerprint=identity["fingerprint"], context_hash=identity["context_hash"],
+                        instruction_hash=identity.get("instruction_hash"),
                         hashes=identity["hashes"], last_request_id=request_id)
         return proposed, outcome, reason
 

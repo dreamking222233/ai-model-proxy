@@ -5,6 +5,7 @@ from jose import JWTError
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.core.security import verify_token
+from app.core.exceptions import ServiceException
 from app.database import get_db
 from app.services.auth_service import AuthService
 from app.services.auth_rate_limit_service import AuthRateLimitService
@@ -47,8 +48,9 @@ def send_email_code(req: EmailCodeRequest, request: Request, db: Session = Depen
         settings.AUTH_EMAIL_CODE_RATE_LIMIT_PER_HOUR,
         3600,
     )
+    _limit(request, "email-send-ip", "", settings.AUTH_EMAIL_CODE_RATE_LIMIT_PER_HOUR * 10, 3600)
     if req.purpose == "password_reset":
-        AuthService.verify_password_reset_identity(
+        AuthService.send_password_reset_code(
             db,
             username=req.username or "",
             email=str(req.email),
@@ -57,6 +59,9 @@ def send_email_code(req: EmailCodeRequest, request: Request, db: Session = Depen
             origin=request.headers.get("Origin"),
             referer=request.headers.get("Referer"),
         )
+        return ResponseModel(message="如果账号与绑定邮箱匹配，您将收到验证码")
+    if not settings.EMAIL_VERIFICATION_REQUIRED:
+        raise ServiceException(400, "当前注册无需验证码", "REGISTRATION_CODE_DISABLED")
     EmailVerificationService.send_code(str(req.email), purpose=req.purpose)
     return ResponseModel(message="验证码已发送")
 
@@ -134,6 +139,7 @@ def forgot_password(req: ForgotPasswordRequest, request: Request, db: Session = 
         email=req.email,
         email_code=req.email_code,
         new_password=req.new_password,
+        client_ip=_client_ip(request),
         request_host=request.headers.get("host"),
         x_site_host=request.headers.get("X-Site-Host"),
         origin=request.headers.get("Origin"),
@@ -151,13 +157,5 @@ def verify_forgot_password(req: ForgotPasswordVerifyRequest, request: Request, d
         settings.AUTH_PASSWORD_RESET_RATE_LIMIT_PER_HOUR,
         3600,
     )
-    AuthService.verify_password_reset_identity(
-        db,
-        username=req.username,
-        email=req.email,
-        request_host=request.headers.get("host"),
-        x_site_host=request.headers.get("X-Site-Host"),
-        origin=request.headers.get("Origin"),
-        referer=request.headers.get("Referer"),
-    )
-    return ResponseModel(message="身份校验通过")
+    # Legacy clients still use this step to advance to the email challenge.
+    return ResponseModel(message="请继续通过绑定邮箱验证")

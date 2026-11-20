@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import random
 import smtplib
+import ssl
 import threading
 import time
 from email.message import EmailMessage
@@ -51,23 +52,31 @@ class EmailVerificationService:
             with cls._memory_lock:
                 cls._memory_codes[cache_key] = (payload, time.time() + expire_seconds)
 
+        try:
+            cls.deliver_code(normalized_email, code)
+        except ServiceException:
+            redis_client.delete(cache_key)
+            with cls._memory_lock:
+                cls._memory_codes.pop(cache_key, None)
+            raise
+
+    @staticmethod
+    def deliver_code(email: str, code: str) -> None:
         msg = EmailMessage()
         msg["Subject"] = "邮箱验证码"
         msg["From"] = settings.SMTP_FROM
-        msg["To"] = normalized_email
+        msg["To"] = email
         msg.set_content(f"您的验证码是：{code}\n\n验证码 {settings.EMAIL_VERIFICATION_EXPIRE_MINUTES} 分钟内有效。")
 
         try:
             with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as server:
                 if settings.SMTP_USE_TLS:
-                    server.starttls()
+                    server.starttls(context=ssl.create_default_context())
                 if settings.SMTP_USERNAME:
                     server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
                 server.send_message(msg)
-        except Exception:
-            redis_client.delete(cache_key)
-            cls._memory_codes.pop(cache_key, None)
-            raise ServiceException(503, "验证码邮件发送失败，请稍后再试", "EMAIL_SEND_FAILED")
+        except (OSError, smtplib.SMTPException):
+            raise ServiceException(503, "验证码邮件发送失败，请稍后再试", "EMAIL_SEND_FAILED") from None
 
     @classmethod
     def verify_code(
@@ -77,6 +86,8 @@ class EmailVerificationService:
         *,
         purpose: str = "register",
     ) -> None:
+        if purpose != "register":
+            raise ServiceException(400, "验证码用途无效", "EMAIL_CODE_INVALID")
         if not settings.EMAIL_VERIFICATION_REQUIRED:
             return
         normalized_email = cls._normalize_email(email)

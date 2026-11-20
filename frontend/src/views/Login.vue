@@ -279,7 +279,7 @@
       title="找回密码"
       :visible="forgotVisible"
       :confirm-loading="forgotLoading"
-      :ok-text="forgotStep === 'identity' ? '验证身份' : '重置密码'"
+      :ok-text="forgotStep === 'identity' ? '下一步' : '重置密码'"
       cancel-text="取消"
       :mask-closable="false"
       :closable="!forgotLoading"
@@ -290,9 +290,9 @@
     >
       <a-form :form="forgotForm" layout="vertical" class="forgot-form">
         <div class="forgot-step-tip">
-          <span v-if="forgotStep === 'identity'">先校验账号和邮箱，校验通过后再设置新密码</span>
-          <span v-else>身份已通过校验，请完成邮箱验证码确认后重置密码</span>
-          <a v-if="forgotStep === 'reset'" @click.prevent="resetForgotIdentityStep">重新验证</a>
+          <span v-if="forgotStep === 'identity'">请输入账号和绑定邮箱</span>
+          <span v-else>请向绑定邮箱发送验证码，再输入验证码和新密码</span>
+          <a v-if="forgotStep === 'reset'" @click.prevent="resetForgotIdentityStep">修改账号或邮箱</a>
         </div>
         <a-form-item label="账号">
           <a-input
@@ -314,9 +314,9 @@
             <a-icon slot="prefix" type="mail" />
           </a-input>
         </a-form-item>
-        <a-form-item v-if="forgotStep === 'reset' && emailVerificationRequired" label="邮箱验证码">
+        <a-form-item v-if="forgotStep === 'reset'" label="邮箱验证码">
           <a-input
-            v-decorator="['email_code', { rules: emailCodeRules }]"
+            v-decorator="['email_code', { rules: [{ required: true, pattern: /^[0-9]{6}$/, message: '请输入六位数字验证码' }] }]"
             placeholder="请输入邮箱验证码"
             size="large"
           >
@@ -607,7 +607,7 @@ export default {
       this.sendingForgotEmailCode = true
       sendPasswordResetEmailCode(username, email)
         .then(() => {
-          this.$message.success('验证码已发送')
+          this.$message.success('如果账号与绑定邮箱匹配，您将收到验证码')
           this.forgotEmailCodeCountdown = 60
           if (this.forgotEmailCodeTimer) clearInterval(this.forgotEmailCodeTimer)
           this.forgotEmailCodeTimer = setInterval(() => {
@@ -650,7 +650,7 @@ export default {
               this.forgotValues.username = values.username || ''
               this.forgotValues.email = values.email || ''
               this.forgotStep = 'reset'
-              this.$message.success('身份校验通过，请输入新密码')
+              this.$message.info('请发送并填写邮箱验证码')
               return
             }
             this.$message.success('密码已重置，请使用新密码登录')

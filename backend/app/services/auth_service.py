@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 from app.models.cache_log import CacheLog
-from app.models.log import ConversationCheckpoint, ConversationSession, UserBalance, UserImageBalance, UserSubscription
+from app.models.log import ConversationCheckpoint, ConversationSession, OperationLog, UserBalance, UserImageBalance, UserSubscription
 from app.models.agent import Agent
 from app.models.user import SysUser
 from app.models.user import UserApiKey
@@ -17,6 +17,7 @@ from app.core.exceptions import ServiceException
 from sqlalchemy import func, or_
 from app.services.agent_service import AgentService
 from app.services.email_verification_service import EmailVerificationService
+from app.services.password_reset_code_service import PasswordResetCodeService
 
 
 class AuthService:
@@ -169,6 +170,8 @@ class AuthService:
         if not user:
             raise ServiceException(401, "用户名或密码错误", "AUTH_FAILED")
 
+        # A concurrent reset invalidates this version even if login commits later.
+        authenticated_version = int(user.token_version or 0)
         if not verify_password(password, user.password_hash):
             raise ServiceException(401, "用户名或密码错误", "AUTH_FAILED")
 
@@ -195,7 +198,7 @@ class AuthService:
             user.last_login_ip = client_ip
         db.commit()
 
-        token = create_access_token({"sub": str(user.id), "tv": int(getattr(user, "token_version", 0) or 0)})
+        token = create_access_token({"sub": str(user.id), "tv": authenticated_version})
 
         return {
             "token": token,
@@ -416,8 +419,16 @@ class AuthService:
             raise ServiceException(404, "用户不存在")
         if not verify_password(old_password, user.password_hash):
             raise ServiceException(400, "旧密码错误")
-        user.password_hash = hash_password(new_password)
-        user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
+        changed = db.query(SysUser).filter(
+            SysUser.id == user.id, SysUser.token_version == user.token_version,
+            SysUser.password_hash == user.password_hash, SysUser.status == 1,
+        ).update({
+            SysUser.password_hash: hash_password(new_password),
+            SysUser.token_version: SysUser.token_version + 1,
+        }, synchronize_session=False)
+        if changed != 1:
+            db.rollback()
+            raise ServiceException(409, "账号状态已更新，请重新登录", "PASSWORD_CHANGE_STALE")
         db.commit()
 
     @staticmethod
@@ -429,7 +440,7 @@ class AuthService:
         x_site_host: Optional[str] = None,
         origin: Optional[str] = None,
         referer: Optional[str] = None,
-    ) -> SysUser:
+    ) -> Optional[SysUser]:
         normalized_username = str(username).strip()
         normalized_email = str(email).strip().lower()
         context = AgentService.get_site_context_from_request(
@@ -443,37 +454,16 @@ class AuthService:
             SysUser.username == normalized_username,
             func.lower(SysUser.email) == normalized_email,
         )
-        if not AgentService.is_local_dev_host(context.host or context.request_host):
-            if context.site_scope == "agent":
-                query = query.filter(SysUser.agent_id == int(context.agent_id or 0))
-            else:
-                query = query.filter(SysUser.agent_id.is_(None))
-        user = query.first()
-        if not user:
-            raise ServiceException(400, "账号或邮箱不匹配", "IDENTITY_MISMATCH")
-        if user.status != 1:
-            raise ServiceException(403, "账号已被禁用", "ACCOUNT_DISABLED")
-        return user
+        if context.site_scope == "agent":
+            query = query.filter(SysUser.agent_id == int(context.agent_id or 0))
+        else:
+            query = query.filter(SysUser.agent_id.is_(None))
+        return query.filter(SysUser.status == 1).first()
 
     @staticmethod
-    def verify_password_reset_identity(
-        db: Session,
-        username: str,
-        email: str,
-        request_host: Optional[str] = None,
-        x_site_host: Optional[str] = None,
-        origin: Optional[str] = None,
-        referer: Optional[str] = None,
-    ) -> None:
-        AuthService._get_user_for_password_reset(
-            db,
-            username=username,
-            email=email,
-            request_host=request_host,
-            x_site_host=x_site_host,
-            origin=origin,
-            referer=referer,
-        )
+    def send_password_reset_code(db: Session, username: str, email: str, **site) -> None:
+        user = AuthService._get_user_for_password_reset(db, username, email, **site)
+        PasswordResetCodeService.send(user.email if user else email, user)
 
     @staticmethod
     def reset_password_by_identity(
@@ -481,7 +471,8 @@ class AuthService:
         username: str,
         email: str,
         new_password: str,
-        email_code: Optional[str] = None,
+        email_code: str,
+        client_ip: Optional[str] = None,
         request_host: Optional[str] = None,
         x_site_host: Optional[str] = None,
         origin: Optional[str] = None,
@@ -496,7 +487,20 @@ class AuthService:
             origin=origin,
             referer=referer,
         )
-        EmailVerificationService.verify_code(email, email_code or "", purpose="password_reset")
-        user.password_hash = hash_password(new_password)
-        user.token_version = int(getattr(user, "token_version", 0) or 0) + 1
+        PasswordResetCodeService.consume(user, email_code)
+        # Keep the password, revocation of old sessions and the audit event atomic.
+        changed = db.query(SysUser).filter(
+            SysUser.id == user.id, SysUser.token_version == user.token_version,
+            SysUser.status == 1, SysUser.email == user.email, SysUser.agent_id == user.agent_id,
+        ).update({
+            SysUser.password_hash: hash_password(new_password),
+            SysUser.token_version: SysUser.token_version + 1,
+        }, synchronize_session=False)
+        if changed != 1:
+            db.rollback()
+            raise ServiceException(400, "请重新申请验证码", "RESET_STALE")
+        db.add(OperationLog(
+            user_id=user.id, agent_id=user.agent_id, target_type="user", target_id=user.id,
+            action="password_reset", ip_address=client_ip,
+        ))
         db.commit()

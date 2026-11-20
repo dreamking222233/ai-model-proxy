@@ -96,7 +96,7 @@ class ForgotPasswordRequest(BaseModel):
 
     username: str = Field(..., min_length=1, max_length=64)
     email: EmailStr
-    email_code: Optional[str] = Field(None, min_length=4, max_length=12)
+    email_code: str = Field(..., min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
     new_password: str = Field(..., min_length=6, max_length=128)
 
 

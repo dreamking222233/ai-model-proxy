@@ -15,6 +15,7 @@ from app.services.model_group_routing_service import (
     GROUP_MODE_UNIFIED,
     ModelGroupRoutingService,
 )
+from app.services.model_group_service import ModelGroupService
 from app.services.price_adjustment_service import PriceAdjustmentResolution
 from app.services.proxy_service import ProxyService
 
@@ -206,6 +207,116 @@ class ModelGroupRoutingTest(unittest.TestCase):
         key = self._key(41, mode=GROUP_MODE_SPECIAL, series="gpt", group_id=group.id)
         self.db.commit()
 
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupRoutingService.resolve_context(self.db, key, model)
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_UNAVAILABLE")
+
+    def test_default_with_another_group_still_requires_switching_first(self):
+        default = self._group(11, "deepseek", "default", default=True)
+        replacement = self._group(12, "deepseek", "standard")
+        self.db.commit()
+
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupService.delete_group(self.db, default.id)
+
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_DEFAULT_REQUIRED")
+        self.assertIsNotNone(self.db.query(ModelGroup).filter(ModelGroup.id == default.id).first())
+        self.assertEqual(self.db.query(ModelGroup).filter(ModelGroup.id == replacement.id).one().is_default, 0)
+
+    def test_delete_only_unused_default_removes_the_series_group(self):
+        default = self._group(11, "other", "default", default=True)
+        other_series = self._group(12, "gpt", "default", default=True)
+        self.db.commit()
+
+        ModelGroupService.delete_group(self.db, default.id)
+
+        self.assertEqual(
+            self.db.query(ModelGroup).filter(ModelGroup.model_series == "other").count(),
+            0,
+        )
+        self.assertEqual(ModelGroupService.resolve_default_group(self.db, "gpt").id, other_series.id)
+        self.assertNotIn("other", ModelGroupService.list_options(self.db)["groups_by_series"])
+
+        recreated = ModelGroupService.create_group(self.db, {
+            "model_series": "other", "code": "default", "name": "Other 默认",
+        })
+        self.assertEqual(recreated["is_default"], 1)
+
+    def test_delete_empty_default_preserves_keys_but_rejects_their_routing(self):
+        model = self._model(1, "deepseek-chat", "deepseek")
+        default = self._group(11, "deepseek", "default", default=True)
+        key = self._key(41, mode=GROUP_MODE_SPECIAL, series="deepseek", group_id=default.id)
+        self.db.commit()
+
+        ModelGroupService.delete_group(self.db, default.id)
+
+        self.db.refresh(key)
+        self.assertEqual(key.group_id, 11)
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupRoutingService.get_available_channels(self.db, key, model)
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_UNAVAILABLE")
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupRoutingService.get_available_channels(self.db, None, model)
+        self.assertEqual(raised.exception.error_code, "NO_AVAILABLE_CHANNEL")
+
+    def test_default_with_mappings_still_requires_switching_first(self):
+        model = self._model(1, "deepseek-chat", "deepseek")
+        default = self._group(11, "deepseek", "default", default=True)
+        channel = self._channel(21, "deepseek-upstream")
+        self._mapping(31, model.id, default.id, channel.id)
+        self.db.commit()
+
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupService.delete_group(self.db, default.id)
+
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_DEFAULT_REQUIRED")
+        self.assertIsNotNone(self.db.query(ModelGroup).filter(ModelGroup.id == default.id).first())
+        self.assertEqual(self.db.query(ModelChannelMapping).count(), 1)
+
+    def test_default_with_a_disabled_mapping_cannot_be_deleted(self):
+        model = self._model(1, "deepseek-chat", "deepseek")
+        default = self._group(11, "deepseek", "default", default=True)
+        channel = self._channel(21, "deepseek-upstream")
+        self._mapping(31, model.id, default.id, channel.id, enabled=False)
+        self.db.commit()
+
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupService.delete_group(self.db, default.id)
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_DEFAULT_REQUIRED")
+        self.assertEqual(self.db.query(ModelChannelMapping).count(), 1)
+
+    def test_default_with_only_disabled_siblings_still_requires_switching_first(self):
+        default = self._group(11, "deepseek", "default", default=True)
+        self._group(12, "deepseek", "disabled", enabled=False)
+        self.db.commit()
+
+        with self.assertRaises(ServiceException) as raised:
+            ModelGroupService.delete_group(self.db, default.id)
+
+        self.assertEqual(raised.exception.error_code, "MODEL_GROUP_DEFAULT_REQUIRED")
+        self.assertEqual(
+            self.db.query(ModelGroup).filter(ModelGroup.id == default.id).one().is_default,
+            1,
+        )
+
+    def test_delete_nondefault_still_removes_mappings_and_preserves_keys(self):
+        model = self._model(1, "gpt-5", "gpt")
+        default = self._group(11, "gpt", "default", default=True)
+        special = self._group(12, "gpt", "special")
+        channel = self._channel(21, "gpt-upstream")
+        self._mapping(31, model.id, default.id, channel.id)
+        self._mapping(32, model.id, special.id, channel.id)
+        key = self._key(41, mode=GROUP_MODE_SPECIAL, series="gpt", group_id=special.id)
+        self.db.commit()
+
+        ModelGroupService.delete_group(self.db, special.id)
+
+        self.assertEqual(self.db.query(ModelChannelMapping).count(), 1)
+        context, channels = ModelGroupRoutingService.get_available_channels(self.db, None, model)
+        self.assertEqual(context.group_id, default.id)
+        self.assertEqual([item.id for item, _ in channels], [channel.id])
+        self.db.refresh(key)
+        self.assertEqual(key.group_id, 12)
         with self.assertRaises(ServiceException) as raised:
             ModelGroupRoutingService.resolve_context(self.db, key, model)
         self.assertEqual(raised.exception.error_code, "MODEL_GROUP_UNAVAILABLE")

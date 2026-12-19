@@ -233,7 +233,35 @@ class ModelGroupService:
     def delete_group(cls, db: Session, group_id: int) -> None:
         group = cls.get_group(db, group_id)
         if int(group.is_default or 0):
-            raise ServiceException(400, "默认分组不能删除，请先切换默认分组", "MODEL_GROUP_DEFAULT_REQUIRED")
+            # A series can be retired by removing its only, unmapped group.
+            # Include disabled mappings/groups so retained routes cannot lose
+            # their default or fall back to the legacy ungrouped routing path.
+            mapping = (
+                db.query(ModelChannelMapping.id)
+                .filter(ModelChannelMapping.group_id == group.id)
+                .first()
+            )
+            if mapping is not None:
+                raise ServiceException(
+                    400,
+                    "默认分组仍有模型映射，请先切换默认分组后再删除",
+                    "MODEL_GROUP_DEFAULT_REQUIRED",
+                )
+
+            sibling_group = (
+                db.query(ModelGroup.id)
+                .filter(
+                    ModelGroup.model_series == group.model_series,
+                    ModelGroup.id != group.id,
+                )
+                .first()
+            )
+            if sibling_group is not None:
+                raise ServiceException(
+                    400,
+                    "默认分组不能删除，请先切换默认分组",
+                    "MODEL_GROUP_DEFAULT_REQUIRED",
+                )
         # Delete the group's mappings while retaining special API-Key references.
         # Those keys then resolve to MODEL_GROUP_UNAVAILABLE and can be switched
         # by the user, matching the disabled-group behavior.

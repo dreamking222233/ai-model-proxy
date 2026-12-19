@@ -41,6 +41,7 @@ def db():
         session.add(UserBalance(user_id=1, balance=Decimal(10), total_consumed=0))
         for mid, kind in [(1, "chat"), (2, "chat"), (3, "image"), (4, "video")]:
             session.add(UnifiedModel(id=mid, model_name="gpt-test" if mid == 1 else f"gpt-{mid}",
+                                     billing_type={"image": "image_credit", "video": "request"}.get(kind, "token"),
                                      model_type=kind, model_series="gpt", input_price_per_million=10))
         for gid, series in [(11, "gpt"), (12, "gpt"), (13, "claude")]:
             session.add(ModelGroup(id=gid, model_series=series, code=f"g-{gid}", name=f"group-{gid}",
@@ -81,6 +82,15 @@ def test_catalog_includes_special_only_and_filters_live_routes(db, client):
     assert [m["model_name"] for m in chat_catalog(db)] == ["gpt-test"]
     db.get(Channel, 11).is_healthy = 0
     assert chat_catalog(db) == []
+
+
+def test_catalog_lists_only_supported_media_billing_modes(db):
+    media = {row["model_type"]: row["billing_type"] for row in chat_catalog(db)}
+    assert media["image"] == "image_credit" and media["video"] == "request"
+    db.get(UnifiedModel, 3).billing_type = "request"
+    db.get(UnifiedModel, 4).billing_type = "token"
+    db.commit()
+    assert {row["model_type"] for row in chat_catalog(db)} == {"chat"}
 
 
 def test_login_and_site_are_required(client):
@@ -192,3 +202,17 @@ def test_site_charge_equals_special_key_and_freezes_group(db):
     for row in db.query(ConsumptionRecord):
         assert row.group_id_snapshot == 12 and row.group_multiplier_snapshot == Decimal("2.5")
         assert row.total_cost == Decimal("0.25")
+
+
+def test_catalog_uses_effective_mapping_when_model_is_redirected(db):
+    db.add(ModelOverrideRule(id=1, name="alias", rule_type="exact", source_pattern="gpt-test",
+                             target_unified_model_id=2))
+    db.get(ModelChannelMapping, 212).actual_model_name = "responses:target"
+    db.commit()
+    source = next(row for row in chat_catalog(db) if row["model_name"] == "gpt-test")
+    assert [(g["id"], g["api_type"]) for g in source["groups"]] == [(12, "anthropic")]
+    db.get(UnifiedModel, 2).model_series = "claude"
+    db.commit()
+    assert "gpt-test" not in [row["model_name"] for row in chat_catalog(db)]
+    with pytest.raises(ServiceException, match="重定向"):
+        resolve_chat_route(db, "gpt-test", 12, "chat")

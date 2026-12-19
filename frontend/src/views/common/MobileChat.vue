@@ -448,7 +448,7 @@ export default {
     currentVideoCreditCost: function () {
       if (!this.isVideoModel) return 0
       var meta = this.currentModelMeta || {}
-      if ((meta.billing_type || 'token') === 'free') return 0
+      if (['request', 'free'].includes(meta.billing_type)) return 0
       return Number(meta.image_credit_multiplier || 0.5) * Number(this.selectedVideoSeconds || 6)
     },
     hasEnoughVideoCredits: function () {
@@ -594,7 +594,8 @@ export default {
         return
       }
       var sessionOptions = (this.currentSession && this.currentSession.imageOptions) || {}
-      this.selectedImageSize = sessionOptions.size || this.getDefaultImageSize(this.currentModelMeta)
+      const size = sessionOptions.size || this.getDefaultImageSize(this.currentModelMeta)
+      this.selectedImageSize = this.currentImageSizeOptions.includes(size) ? size : this.currentImageSizeOptions[0]
       this.selectedAspectRatio = sessionOptions.aspectRatio || '1:1'
       this.imageActionMode = (this.supportsImageEdit && sessionOptions.mode === 'edit') ? 'edit' : 'generate'
     },
@@ -1018,7 +1019,7 @@ export default {
     },
     handleGenerateImageToVideo: function () {
       if (!this.videoReferenceFile || !this.videoReferencePreviewUrl) return
-      if (!this.canSend || !this.isImageModel) return
+      if (!this.canSend || !this.isVideoImageMode) return
       var prompt = this.inputText.trim()
       var session = this.ensureCurrentSession()
       this.errorMsg = ''

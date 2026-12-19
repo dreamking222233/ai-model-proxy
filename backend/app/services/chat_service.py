@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ServiceException
 from app.models.channel import Channel
-from app.models.model import ModelChannelMapping, ModelGroup, UnifiedModel
+from app.models.model import ModelChannelMapping, ModelGroup, ModelOverrideRule, UnifiedModel
 from app.services.model_group_routing_service import ModelGroupRouteContext
 from app.services.model_service import ModelService
 
@@ -144,16 +144,48 @@ def chat_catalog(db: Session) -> list[dict]:
         if ModelService.is_channel_available(channel, now):
             grouped.setdefault((model, group), []).append((mapping, channel))
 
+    # Resolve enabled override targets once for the entire catalog. Native channels
+    # dispatch the original name, while managed channels dispatch the resolved model.
+    overrides = (
+        db.query(ModelOverrideRule.source_pattern, UnifiedModel)
+        .join(UnifiedModel, ModelOverrideRule.target_unified_model_id == UnifiedModel.id)
+        .filter(ModelOverrideRule.enabled == 1, UnifiedModel.enabled == 1)
+        .order_by(ModelOverrideRule.priority.asc())
+        .all()
+    )
     result = {}
     for (model, group), mappings in grouped.items():
-        capabilities = mapping_metadata(model, mappings)
+        target = next((m for pattern, m in overrides
+                       if ModelService.override_matches(pattern, model.model_name)), model)
+        if target.model_series != model.model_series or target.model_type != model.model_type:
+            continue
+        # Mirror the billing modes accepted by the image and video handlers.
+        if target.model_type == "image" and target.billing_type != "image_credit":
+            continue
+        if target.model_type == "video" and (target.billing_type or "image_credit") not in {
+            "image_credit", "request", "free",
+        }:
+            continue
+        if target.id != model.id:
+            target_rows = grouped.get((target, group), [])
+            if model.model_type == "chat":
+                mappings = ([(mp, ch) for mp, ch in mappings if ch.passthrough_enabled]
+                            + [(mp, ch) for mp, ch in target_rows if not ch.passthrough_enabled])
+            else:
+                mappings = target_rows
+            if not mappings:
+                continue
+        capabilities = mapping_metadata(target, mappings)
         if model.model_type == "chat":
             protocol = _chat_protocol(mappings)
             if not protocol:
                 continue
             capabilities["api_type"] = protocol
         if model.id not in result:
-            result[model.id] = {**model_metadata(db, model), "groups": []}
+            result[model.id] = {
+                **model_metadata(db, target), "id": model.id, "model_name": model.model_name,
+                "display_name": model.display_name or model.model_name, "groups": [],
+            }
         result[model.id]["groups"].append({
             "id": group.id,
             "name": group.name,

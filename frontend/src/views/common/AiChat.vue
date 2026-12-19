@@ -411,7 +411,7 @@ import chatGroupMixin from '@/components/chat/chatGroupMixin'
 import ModelSelector from '@/components/chat/ModelSelector.vue'
 import { getChatModels, getChannelsModels } from '@/api/chat'
 import { getSiteConfig, getBalance } from '@/api/user'
-import { getUser, getChatApiKeyStorageKey } from '@/utils/auth'
+import { getUser } from '@/utils/auth'
 import { prepareUserApiKey } from '@/utils/userApiKey'
 import { streamChat } from '@/utils/sse'
 import {
@@ -512,9 +512,6 @@ export default {
     storageNamespace: function () {
       return this.isAdmin ? 'admin_ai_chat' : 'user_ai_chat'
     },
-    apiKeyStorageKey: function () {
-      return getChatApiKeyStorageKey(getUser(), this.isAdmin)
-    },
     currentSession: function () {
       var id = this.currentSessionId
       return this.sessions.find(function (s) { return s.id === id }) || null
@@ -612,7 +609,7 @@ export default {
     currentVideoCreditCost: function () {
       if (!this.isVideoModel) return 0
       var meta = this.currentModelMeta || {}
-      if ((meta.billing_type || 'token') === 'free') return 0
+      if (['request', 'free'].includes(meta.billing_type)) return 0
       return Number(meta.image_credit_multiplier || 0.5) * Number(this.selectedVideoSeconds || 6)
     },
     hasEnoughVideoCredits: function () {
@@ -626,6 +623,8 @@ export default {
     },
     videoBalanceHint: function () {
       if (!this.isVideoModel) return ''
+      if (this.currentModelMeta.billing_type === 'request') return '视频按次计费，费用从余额扣除'
+      if (this.currentModelMeta.billing_type === 'free') return '该视频模型免费使用'
       return '当前媒体积分 ' + this.formatCredit(this.imageCreditBalance) +
         '，本次预计消耗 ' + this.formatCredit(this.currentVideoCreditCost) + ' 积分'
     },
@@ -1175,7 +1174,7 @@ console.log(response.choices[0].message.content);`
   created: function () {
     this.loadSessions()
     this.loadModels()
-    if (this.isAdmin) this.loadApiKey()
+    if (this.isAdmin) this.loadAdminApiKey()
     this.loadBalance()
     this.loadSiteConfig()
     this.checkMobile()
@@ -1420,24 +1419,17 @@ console.log(response.choices[0].message.content);`
       })
     },
 
-    loadApiKey: function () {
+    loadAdminApiKey: function () {
+      if (!this.isAdmin) return
       var self = this
       prepareUserApiKey({
         user: getUser(),
-        isAdmin: this.isAdmin,
-        storageKey: this.apiKeyStorageKey,
-        keyName: this.isAdmin ? 'Admin Chat Auto' : 'Chat Auto'
+        isAdmin: true
       }).then(function (fullKey) {
         self.apiKey = fullKey || ''
         self.hydrateSessionVideos(self.currentSession)
       }).catch(function (err) {
         console.error('Failed to load API keys:', err)
-        if (!self.isAdmin) {
-          self.$notification.warning({
-            message: '无法获取 API Key',
-            description: '请前往 "API 密钥" 页面手动创建一个 API Key'
-          })
-        }
       })
     },
 
@@ -1494,7 +1486,6 @@ console.log(response.choices[0].message.content);`
       if (session) {
         this.currentModel = session.model || this.currentModel
         this.currentChannelId = session.channelId || null
-        this.restoreChatGroup(session.groupId)
         if (session.imageOptions) {
           this.selectedImageSize = session.imageOptions.size || this.selectedImageSize
           this.selectedAspectRatio = session.imageOptions.aspectRatio || this.selectedAspectRatio
@@ -1511,6 +1502,7 @@ console.log(response.choices[0].message.content);`
         } else {
           this.ensureVideoOptionsForCurrentModel()
         }
+        this.restoreChatGroup(session.groupId)
         this.hydrateSessionImages(session)
         this.hydrateSessionVideos(session)
       }

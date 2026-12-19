@@ -1353,6 +1353,12 @@ class ModelService:
         )
 
     @staticmethod
+    def override_matches(pattern: str, name: str) -> bool:
+        return pattern == name or (
+            ("*" in pattern or "?" in pattern) and fnmatch.fnmatch(name, pattern)
+        )
+
+    @staticmethod
     def resolve_model(db: Session, requested_model_name: str) -> UnifiedModel | None:
         """
         Resolve a user-requested model name to a UnifiedModel.
@@ -1374,15 +1380,7 @@ class ModelService:
             .all()
         )
         for rule in rules:
-            matched = False
-            if rule.source_pattern == "*":
-                matched = True
-            elif rule.source_pattern == requested_model_name:
-                matched = True
-            elif "*" in rule.source_pattern or "?" in rule.source_pattern:
-                matched = fnmatch.fnmatch(requested_model_name, rule.source_pattern)
-
-            if matched:
+            if ModelService.override_matches(rule.source_pattern, requested_model_name):
                 target = (
                     db.query(UnifiedModel)
                     .filter(

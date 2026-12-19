@@ -225,6 +225,9 @@ export default {
       try {
         if (step.expandSidebar) {
           this.$emit('expand-sidebar')
+        } else {
+          // 进入非侧边栏步骤时收起手机端导航抽屉（兼容当前已在目标路由、不触发路由切换 watch 的场景）
+          this.$emit('collapse-sidebar')
         }
         if (step.route) {
           const nextPath = String(step.route).split('?')[0]
@@ -238,7 +241,9 @@ export default {
           }
         }
         await this.$nextTick()
-        await DELAY(step.expandSidebar ? 280 : 60)
+        // 手机端 AntD Drawer 滑入动画约 300ms，等待到位后再计算高亮坐标避免偏移
+        const waitMs = step.expandSidebar ? (this.isMobile ? 360 : 280) : 60
+        await DELAY(waitMs)
         if (this._destroyed || token !== this._stepToken) return
         try {
           const el = await this.waitForTarget(step.target)
@@ -271,7 +276,7 @@ export default {
       return el
     },
     findMenuItemByText(text) {
-      const items = document.querySelectorAll('#user-layout .user-menu .ant-menu-item')
+      const items = document.querySelectorAll('#user-layout .user-menu .ant-menu-item, #user-layout .ios-menu .ant-menu-item, .ios-mobile-nav-drawer .ios-menu .ant-menu-item')
       const normalized = String(text).replace(/\s+/g, '')
       for (let i = 0; i < items.length; i++) {
         const content = (items[i].textContent || '').replace(/\s+/g, '')
@@ -352,7 +357,7 @@ export default {
         this.popoverStyle = {
           left: '12px',
           right: '12px',
-          bottom: '16px',
+          bottom: 'calc(16px + env(safe-area-inset-bottom))',
           top: 'auto',
           width: 'auto',
           transform: 'none'
@@ -448,6 +453,7 @@ export default {
       this.visible = false
       this.highlight = null
       this.stopModalObserver()
+      this.$emit('collapse-sidebar')
       this.$message.success('引导完成，可以把 API Key 配置到 Codex 等工具中了')
     },
     skip() {
@@ -456,6 +462,7 @@ export default {
       this.visible = false
       this.highlight = null
       this.stopModalObserver()
+      this.$emit('collapse-sidebar')
     },
     onApiKeyCreated() {
       if (!this.visible || this.current !== 1 || this.navigating) return
@@ -561,7 +568,7 @@ export default {
   pointer-events: none;
   box-shadow:
     0 0 0 2px #fff,
-    0 0 0 4px rgba(102, 126, 234, 0.45),
+    0 0 0 4px rgba(0, 122, 255, 0.45),
     0 8px 28px rgba(0, 0, 0, 0.18);
   background: transparent;
   z-index: 901;
@@ -663,13 +670,13 @@ export default {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #667eea;
+  color: var(--ios-blue, #007aff);
   font-size: 12px;
   cursor: pointer;
   text-align: left;
 
   &:hover {
-    color: #764ba2;
+    color: var(--ios-blue-hover, #0066d6);
   }
 }
 
@@ -694,8 +701,8 @@ export default {
   color: #374151;
 
   &:hover:not(:disabled) {
-    border-color: #667eea;
-    color: #667eea;
+    border-color: var(--ios-blue, #007aff);
+    color: var(--ios-blue, #007aff);
   }
 
   &:disabled {
@@ -707,11 +714,11 @@ export default {
 
 .tour-btn-next {
   border: 0;
-  background: #1f2937;
+  background: var(--ios-blue, #007aff);
   color: #fff;
 
   &:hover {
-    background: #111827;
+    background: var(--ios-blue-hover, #0066d6);
   }
 }
 

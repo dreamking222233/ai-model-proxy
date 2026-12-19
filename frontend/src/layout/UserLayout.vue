@@ -169,11 +169,12 @@
       </div>
     </a-layout-sider>
 
-    <!-- 手机端：iOS 毛玻璃侧滑全功能导航抽屉 -->
+    <!-- 手机端：iOS 毛玻璃侧滑全功能导航抽屉（层级 850：高于底部 Dock 40，低于新手引导 900 与弹窗 1000） -->
     <a-drawer
       v-if="isMobile"
       placement="left"
       :width="280"
+      :z-index="850"
       :visible="mobileDrawerVisible"
       :closable="false"
       :bodyStyle="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
@@ -415,7 +416,10 @@
       </a-spin>
     </a-drawer>
 
-    <UserOnboardingTour @expand-sidebar="handleExpandSidebar" />
+    <UserOnboardingTour
+      @expand-sidebar="handleExpandSidebar"
+      @collapse-sidebar="handleCollapseSidebar"
+    />
   </a-layout>
 </template>
 
@@ -508,6 +512,12 @@ export default {
         this.mobileDrawerVisible = true
       } else {
         this.collapsed = false
+      }
+    },
+    handleCollapseSidebar() {
+      // 手机端在离开菜单引导步骤或跳过/完成引导时自动收起导航抽屉，避免残留遮挡页面目标
+      if (this.isMobile) {
+        this.mobileDrawerVisible = false
       }
     },
     isRouteActive(path) {

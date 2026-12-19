@@ -5,15 +5,58 @@
         <a-spin size="large" />
       </a-card>
     </div>
-    <div v-else-if="!onlineRechargeEnabled" class="recharge-disabled">
-      <a-card class="premium-card disabled-card" :bordered="false">
-        <div class="disabled-icon"><a-icon type="stop" /></div>
-        <h2>当前站点未开启在线充值</h2>
-        <p>如需充值，请联系当前站点管理员，或使用其他已开放的充值方式。</p>
-        <a-button type="primary" size="large" @click="$router.push('/user/dashboard')">返回仪表盘</a-button>
-      </a-card>
-    </div>
     <template v-else>
+      <!-- 顶部视图切换条（站点开启在线充值时支持在「在线充值」与「资产来源」间一键切换） -->
+      <div v-if="onlineRechargeEnabled" class="page-mode-bar">
+        <div class="page-mode-heading">
+          <span class="page-mode-title">充值与资产</span>
+          <span class="page-mode-desc">
+            {{ activePageTab === 'assets' ? '查看余额与图片积分的全部入账及变动明细' : '在线购买余额、图片积分或订阅套餐' }}
+          </span>
+        </div>
+        <div class="ios-page-segmented" role="tablist" aria-label="充值与资产视图切换">
+          <button
+            type="button"
+            role="tab"
+            class="seg-item"
+            :class="{ active: activePageTab === 'recharge' }"
+            :aria-selected="activePageTab === 'recharge'"
+            @click="switchPageTab('recharge')"
+          >
+            <a-icon type="wallet" />
+            <span>在线充值</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="seg-item"
+            :class="{ active: activePageTab === 'assets' }"
+            :aria-selected="activePageTab === 'assets'"
+            @click="switchPageTab('assets')"
+          >
+            <a-icon type="profile" />
+            <span>资产来源</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 站点未开启在线充值时，直接展示完整资产来源记录 -->
+      <div v-if="!onlineRechargeEnabled" class="asset-only-wrap">
+        <a-alert
+          type="info"
+          show-icon
+          class="recharge-closed-alert"
+          message="当前站点未开启在线充值，下方为您展示当前账户资产与全部入账来源明细。"
+        />
+        <AssetSource />
+      </div>
+
+      <!-- 资产来源面板（开启在线充值时的第二 Tab，按需挂载） -->
+      <div v-if="onlineRechargeEnabled && assetsMounted" v-show="activePageTab === 'assets'" class="asset-tab-panel">
+        <AssetSource />
+      </div>
+
+      <div v-if="onlineRechargeEnabled" v-show="activePageTab === 'recharge'">
     <div class="recharge-hero">
       <div class="hero-content">
         <div class="hero-text">
@@ -405,6 +448,7 @@
         </div>
       </div>
     </a-modal>
+      </div>
     </template>
   </div>
 </template>
@@ -419,11 +463,17 @@ import {
 } from '@/api/payment'
 import { getSiteConfig, getBalance } from '@/api/user'
 import { formatBeijingTime } from '@/utils'
+import AssetSource from '@/views/user/AssetSource.vue'
 
 export default {
   name: 'Recharge',
+  components: {
+    AssetSource
+  },
   data() {
     return {
+      activePageTab: 'recharge',
+      assetsMounted: false,
       creating: false,
       syncing: false,
       loading: false,
@@ -555,9 +605,17 @@ export default {
       return endTime ? `${planName}（有效期至 ${endTime}）` : planName
     }
   },
+  watch: {
+    '$route.query.tab'() {
+      this.syncPageTabFromRoute()
+    }
+  },
   async mounted() {
+    this.syncPageTabFromRoute()
     await this.fetchSiteConfig()
     if (!this.onlineRechargeEnabled) {
+      this.activePageTab = 'assets'
+      this.assetsMounted = true
       return
     }
     if (!this.subscriptionOnlineRechargeEnabled && this.form.recharge_type === 'subscription') {
@@ -580,6 +638,30 @@ export default {
     this.stopAutoSyncPolling()
   },
   methods: {
+    syncPageTabFromRoute() {
+      const query = (this.$route && this.$route.query) || {}
+      // 存在支付回调单号时优先停留在线充值页，否则按 tab 参数切换
+      const next = query.order_no ? 'recharge' : (query.tab === 'assets' ? 'assets' : 'recharge')
+      this.activePageTab = next
+      if (next === 'assets') {
+        this.assetsMounted = true
+      }
+    },
+    switchPageTab(tab) {
+      const next = tab === 'assets' ? 'assets' : 'recharge'
+      if (this.activePageTab === next) return
+      this.activePageTab = next
+      if (next === 'assets') {
+        this.assetsMounted = true
+      }
+      const currentTab = this.$route && this.$route.query ? this.$route.query.tab : undefined
+      if (currentTab !== next) {
+        this.$router.replace({
+          path: '/user/recharge',
+          query: { ...(this.$route.query || {}), tab: next }
+        }).catch(() => {})
+      }
+    },
     formatTime(value) {
       return value ? formatBeijingTime(value, 'YYYY-MM-DD HH:mm:ss') : '-'
     },
@@ -2274,6 +2356,106 @@ export default {
 @media (max-width: 360px) {
   .hero-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.page-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.page-mode-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.page-mode-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ios-label-primary, #1c1c1e);
+  letter-spacing: -0.02em;
+}
+
+.page-mode-desc {
+  font-size: 12.5px;
+  color: var(--ios-label-tertiary, #6e6e73);
+}
+
+.ios-page-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(118, 118, 128, 0.12);
+  gap: 2px;
+
+  .seg-item {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ios-label-tertiary, #6e6e73);
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8.5px;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+
+    &:hover:not(.active) {
+      color: var(--ios-label-primary, #1c1c1e);
+    }
+
+    &.active {
+      background: #ffffff;
+      color: var(--ios-blue, #007aff);
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+    }
+  }
+}
+
+.asset-only-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recharge-closed-alert {
+  border-radius: 14px;
+}
+
+@media (max-width: 768px) {
+  .page-mode-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .ios-page-segmented {
+    width: 100%;
+    display: flex;
+
+    .seg-item {
+      flex: 1;
+      padding: 0 10px;
+    }
   }
 }
 

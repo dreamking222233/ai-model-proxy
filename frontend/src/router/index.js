@@ -221,13 +221,14 @@ const routes = [
         path: 'balance',
         name: 'BalanceLog',
         component: () => import('@/views/user/BalanceLog.vue'),
-        meta: { title: '账单与使用' }
+        meta: { title: '账单与用量' }
       },
       {
         path: 'asset-source',
-        name: 'AssetSource',
-        component: () => import('@/views/user/AssetSource.vue'),
-        meta: { title: '资产来源' }
+        redirect: {
+          path: '/user/recharge',
+          query: { tab: 'assets' }
+        }
       },
       {
         path: 'promotion',
@@ -239,7 +240,7 @@ const routes = [
         path: 'usage',
         redirect: {
           path: '/user/balance',
-          query: { tab: 'usage' }
+          query: { tab: 'logs' }
         }
       },
       {
@@ -250,9 +251,10 @@ const routes = [
       },
       {
         path: 'stats',
-        name: 'UsageStats',
-        component: () => import('@/views/user/UsageStats.vue'),
-        meta: { title: '用量统计' }
+        redirect: {
+          path: '/user/balance',
+          query: { tab: 'stats' }
+        }
       },
       {
         path: 'ranking',
@@ -276,7 +278,7 @@ const routes = [
         path: 'recharge',
         name: 'Recharge',
         component: () => import('@/views/user/Recharge.vue'),
-        meta: { title: '在线充值' }
+        meta: { title: '充值与资产' }
       },
       {
         path: 'profile',

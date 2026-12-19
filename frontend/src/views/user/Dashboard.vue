@@ -236,9 +236,9 @@ export default {
           iconTone: 'blue'
         },
         {
-          title: '账单使用',
-          description: '查看请求历史与详细消耗。',
-          route: '/user/balance?tab=usage',
+          title: '账单与用量',
+          description: '查看请求扣费明细与消耗趋势统计。',
+          route: '/user/balance',
           icon: 'bar-chart',
           iconTone: 'green'
         },

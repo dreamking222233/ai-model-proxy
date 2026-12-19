@@ -1,8 +1,8 @@
 <template>
-  <div class="usage-stats-page">
+  <div class="usage-stats-page" :class="{ 'is-embedded': embedded }">
     <div class="page-container">
-      <!-- Header Section -->
-      <section class="page-header-section">
+      <!-- 独立页头（仅非嵌入模式展示） -->
+      <section v-if="!embedded" class="page-header-section">
         <div class="header-glass">
           <div class="header-left">
             <div class="header-badge">DATA ANALYTICS</div>
@@ -18,6 +18,16 @@
           </div>
         </div>
       </section>
+
+      <!-- 嵌入模式精简时间范围切换栏 -->
+      <div v-else class="embedded-stats-bar">
+        <span class="embedded-stats-hint">按统计周期查看模型请求占比、Token 消耗与增长趋势</span>
+        <a-radio-group v-model="days" button-style="solid" class="premium-radio-group" @change="fetchStats">
+          <a-radio-button :value="1">今日</a-radio-button>
+          <a-radio-button :value="7">近 7 天</a-radio-button>
+          <a-radio-button :value="30">近 30 天</a-radio-button>
+        </a-radio-group>
+      </div>
 
       <a-spin :spinning="loading">
         <!-- Summary Dashboard -->
@@ -198,6 +208,12 @@ const OTHERS_COLOR = '#aeaeb2'
 export default {
   name: 'UsageStats',
   components: { CountTo },
+  props: {
+    embedded: {
+      type: Boolean,
+      default: false
+    }
+  },
   data() {
     return {
       loading: false,
@@ -761,6 +777,32 @@ export default {
     margin: 0 auto;
   }
 
+  &.is-embedded {
+    .page-container {
+      max-width: none;
+    }
+  }
+
+  .embedded-stats-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 16px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+
+    .embedded-stats-hint {
+      font-size: 13px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 500;
+    }
+  }
+
   /* ===== Page Header ===== */
   .page-header-section {
     margin-bottom: 16px;
@@ -1161,6 +1203,12 @@ export default {
   }
 
   @media (max-width: 768px) {
+    .embedded-stats-bar {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 12px 14px;
+    }
+
     .page-header-section .header-glass {
       flex-direction: column;
       align-items: stretch;

@@ -40,10 +40,6 @@
               <a-icon type="picture" />
               <span>媒体工作台</span>
             </a-menu-item>
-            <a-menu-item key="/user/m-chat">
-              <a-icon type="mobile" />
-              <span>手机端对话</span>
-            </a-menu-item>
           </a-menu-item-group>
           <template v-else>
             <a-menu-item key="/user/dashboard">
@@ -58,13 +54,9 @@
               <a-icon type="picture" />
               <span>媒体工作台</span>
             </a-menu-item>
-            <a-menu-item key="/user/m-chat">
-              <a-icon type="mobile" />
-              <span>手机端对话</span>
-            </a-menu-item>
           </template>
 
-          <a-menu-item-group v-if="!collapsed" key="g-dev" title="开发接入">
+          <a-menu-item-group v-if="!collapsed" key="g-dev-billing" title="开发与账务">
             <a-menu-item key="/user/api-keys">
               <a-icon type="key" />
               <span id="tour-menu-api-keys">API 密钥</span>
@@ -73,9 +65,13 @@
               <a-icon type="appstore" />
               <span>模型列表</span>
             </a-menu-item>
-            <a-menu-item key="/user/quickstart">
-              <a-icon type="rocket" />
-              <span id="tour-menu-quickstart">快速开始</span>
+            <a-menu-item key="/user/balance">
+              <a-icon type="bar-chart" />
+              <span>账单与用量</span>
+            </a-menu-item>
+            <a-menu-item key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>{{ showRechargeMenu ? '充值与资产' : '资产来源' }}</span>
             </a-menu-item>
           </a-menu-item-group>
           <template v-else>
@@ -87,33 +83,17 @@
               <a-icon type="appstore" />
               <span>模型列表</span>
             </a-menu-item>
-            <a-menu-item key="/user/quickstart">
-              <a-icon type="rocket" />
-              <span id="tour-menu-quickstart">快速开始</span>
+            <a-menu-item key="/user/balance">
+              <a-icon type="bar-chart" />
+              <span>账单与用量</span>
+            </a-menu-item>
+            <a-menu-item key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>{{ showRechargeMenu ? '充值与资产' : '资产来源' }}</span>
             </a-menu-item>
           </template>
 
-          <a-menu-item-group v-if="!collapsed" key="g-finance" title="账单与资产">
-            <a-menu-item key="/user/balance">
-              <a-icon type="file-text" />
-              <span>账单记录</span>
-            </a-menu-item>
-            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
-              <a-icon type="wallet" />
-              <span>在线充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/redemption">
-              <a-icon type="gift" />
-              <span>兑换码充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/asset-source">
-              <a-icon type="profile" />
-              <span>资产来源</span>
-            </a-menu-item>
-            <a-menu-item key="/user/stats">
-              <a-icon type="pie-chart" />
-              <span>用量统计</span>
-            </a-menu-item>
+          <a-menu-item-group v-if="!collapsed" key="g-community" title="社区与推广">
             <a-menu-item key="/user/ranking">
               <a-icon type="trophy" />
               <span>使用排行</span>
@@ -124,26 +104,6 @@
             </a-menu-item>
           </a-menu-item-group>
           <template v-else>
-            <a-menu-item key="/user/balance">
-              <a-icon type="file-text" />
-              <span>账单记录</span>
-            </a-menu-item>
-            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
-              <a-icon type="wallet" />
-              <span>在线充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/redemption">
-              <a-icon type="gift" />
-              <span>兑换码充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/asset-source">
-              <a-icon type="profile" />
-              <span>资产来源</span>
-            </a-menu-item>
-            <a-menu-item key="/user/stats">
-              <a-icon type="pie-chart" />
-              <span>用量统计</span>
-            </a-menu-item>
             <a-menu-item key="/user/ranking">
               <a-icon type="trophy" />
               <span>使用排行</span>
@@ -214,13 +174,9 @@
               <a-icon type="picture" />
               <span>媒体工作台</span>
             </a-menu-item>
-            <a-menu-item key="/user/m-chat">
-              <a-icon type="mobile" />
-              <span>手机端对话</span>
-            </a-menu-item>
           </a-menu-item-group>
 
-          <a-menu-item-group key="mg-dev" title="开发接入">
+          <a-menu-item-group key="mg-dev-billing" title="开发与账务">
             <a-menu-item key="/user/api-keys">
               <a-icon type="key" />
               <span id="tour-menu-api-keys">API 密钥</span>
@@ -229,33 +185,17 @@
               <a-icon type="appstore" />
               <span>模型列表</span>
             </a-menu-item>
-            <a-menu-item key="/user/quickstart">
-              <a-icon type="rocket" />
-              <span id="tour-menu-quickstart">快速开始</span>
+            <a-menu-item key="/user/balance">
+              <a-icon type="bar-chart" />
+              <span>账单与用量</span>
+            </a-menu-item>
+            <a-menu-item key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>{{ showRechargeMenu ? '充值与资产' : '资产来源' }}</span>
             </a-menu-item>
           </a-menu-item-group>
 
-          <a-menu-item-group key="mg-finance" title="账单与资产">
-            <a-menu-item key="/user/balance">
-              <a-icon type="file-text" />
-              <span>账单记录</span>
-            </a-menu-item>
-            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
-              <a-icon type="wallet" />
-              <span>在线充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/redemption">
-              <a-icon type="gift" />
-              <span>兑换码充值</span>
-            </a-menu-item>
-            <a-menu-item key="/user/asset-source">
-              <a-icon type="profile" />
-              <span>资产来源</span>
-            </a-menu-item>
-            <a-menu-item key="/user/stats">
-              <a-icon type="pie-chart" />
-              <span>用量统计</span>
-            </a-menu-item>
+          <a-menu-item-group key="mg-community" title="社区与推广">
             <a-menu-item key="/user/ranking">
               <a-icon type="trophy" />
               <span>使用排行</span>
@@ -297,6 +237,17 @@
         </div>
 
         <div class="header-right">
+          <button
+            id="tour-menu-quickstart"
+            type="button"
+            class="header-quickstart-btn"
+            :class="{ active: isRouteActive('/user/quickstart') }"
+            @click="handleMenuClick({ key: '/user/quickstart' })"
+          >
+            <a-icon type="rocket" />
+            <span>快速开始</span>
+          </button>
+
           <a-badge :count="announcementCount" :offset="[-2, 5]">
             <a-tooltip title="平台公告">
               <button class="header-icon-btn" type="button" @click="openAnnouncementDrawer">
@@ -448,6 +399,10 @@ export default {
   },
   computed: {
     selectedKeys() {
+      // 手机端对话路由映射至统一「AI 对话」菜单高亮
+      if (this.$route.path === '/user/m-chat') {
+        return ['/user/chat']
+      }
       return [this.$route.path]
     },
     username() {
@@ -467,6 +422,9 @@ export default {
       return this.$route.meta && this.$route.meta.fullscreen === true
     },
     currentPageTitle() {
+      if (this.$route.path === '/user/recharge' && !this.showRechargeMenu) {
+        return '资产来源'
+      }
       return (this.$route.meta && this.$route.meta.title) || this.siteName
     },
     mainLayoutMarginLeft() {
@@ -556,8 +514,10 @@ export default {
       if (this.isMobile) {
         this.mobileDrawerVisible = false
       }
-      if (this.$route.path !== key) {
-        this.$router.push(key)
+      // 统一「AI 对话」入口：手机端自动跳转手机专用对话页，桌面端进入完整对话页
+      const targetPath = (key === '/user/chat' && this.isMobile) ? '/user/m-chat' : key
+      if (this.$route.path !== targetPath) {
+        this.$router.push(targetPath)
       }
     },
     handleUserMenuClick({ key }) {
@@ -900,6 +860,37 @@ export default {
   flex-shrink: 0;
 }
 
+.header-quickstart-btn {
+  appearance: none;
+  border: 0.5px solid rgba(0, 122, 255, 0.22);
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--ios-blue-tint, rgba(0, 122, 255, 0.10));
+  color: var(--ios-blue, #007aff);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    background: rgba(0, 122, 255, 0.16);
+    border-color: rgba(0, 122, 255, 0.34);
+  }
+
+  &.active {
+    background: var(--ios-blue, #007aff);
+    border-color: var(--ios-blue, #007aff);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -4px rgba(0, 122, 255, 0.45);
+  }
+}
+
 .header-icon-btn {
   width: 34px;
   height: 34px;
@@ -1063,6 +1054,17 @@ export default {
   .ios-header {
     height: 54px;
     padding: 0 12px;
+  }
+
+  .header-right {
+    gap: 8px;
+  }
+
+  .header-quickstart-btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 5px;
   }
 
   .header-username {

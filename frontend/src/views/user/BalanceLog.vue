@@ -161,15 +161,41 @@
     <div class="content-section">
       <div class="section-header">
         <div class="section-title-group">
-          <h2 class="section-title">账单与明细</h2>
-          <p class="section-subtitle">查看所有 AI 模型的调用细节与消耗逻辑</p>
+          <h2 class="section-title">账单与用量</h2>
+          <p class="section-subtitle">
+            {{ activeTab === 'stats' ? '按周期查看模型请求分布、Token 消耗与费用趋势' : '查看所有 AI 模型的调用明细与实时扣费过程' }}
+          </p>
         </div>
         <div class="section-actions">
+          <div class="ios-view-segmented" role="tablist" aria-label="账单与用量视图切换">
+            <button
+              type="button"
+              role="tab"
+              class="seg-item"
+              :class="{ active: activeTab === 'logs' }"
+              :aria-selected="activeTab === 'logs'"
+              @click="switchTab('logs')"
+            >
+              <a-icon type="unordered-list" />
+              <span>请求明细</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="seg-item"
+              :class="{ active: activeTab === 'stats' }"
+              :aria-selected="activeTab === 'stats'"
+              @click="switchTab('stats')"
+            >
+              <a-icon type="pie-chart" />
+              <span>消耗统计</span>
+            </button>
+          </div>
           <a-button shape="circle" icon="reload" @click="refreshAll" :loading="refreshing" class="refresh-btn" />
         </div>
       </div>
 
-      <a-card class="premium-table-card" :bordered="false">
+      <a-card v-show="activeTab === 'logs'" class="premium-table-card" :bordered="false">
         <!-- Filter Bar -->
         <div class="filter-toolbar">
           <div class="filter-group">
@@ -494,6 +520,11 @@
           </div>
         </a-spin>
       </a-card>
+
+      <!-- 消耗统计面板（首次切入时按需挂载，完整保留图表与模型明细表） -->
+      <div v-if="statsMounted" v-show="activeTab === 'stats'" class="embedded-stats-panel">
+        <UsageStats ref="usageStats" embedded />
+      </div>
     </div>
 
     <a-modal
@@ -804,11 +835,17 @@ import { getUsageLogs, getProfile, getModelUsageStats, getSiteConfig, setSubscri
 import { formatDate as formatLocalDate } from '@/utils'
 import { getModelSeriesLabel } from '@/constants/modelSeries'
 import { formatRequestReasoning } from '@/utils/requestReasoning'
+import UsageStats from '@/views/user/UsageStats.vue'
 
 export default {
   name: 'BalanceLog',
+  components: {
+    UsageStats
+  },
   data() {
     return {
+      activeTab: 'logs',
+      statsMounted: false,
       loading: false,
       refreshing: false,
       periodSaving: false,
@@ -891,7 +928,13 @@ export default {
       return statusMap[this.selectedRecord.status] || '请求详情'
     }
   },
+  watch: {
+    '$route.query.tab'() {
+      this.syncTabFromRoute()
+    }
+  },
   created() {
+    this.syncTabFromRoute()
     this.initData()
   },
   mounted() {
@@ -903,6 +946,39 @@ export default {
   },
   methods: {
     formatRequestReasoning,
+    syncTabFromRoute() {
+      const tab = this.$route && this.$route.query ? this.$route.query.tab : ''
+      const next = tab === 'stats' ? 'stats' : 'logs'
+      this.activeTab = next
+      if (next === 'stats') {
+        this.statsMounted = true
+        this.$nextTick(() => {
+          if (this.$refs.usageStats) {
+            this.$refs.usageStats.handleResize()
+          }
+        })
+      }
+    },
+    switchTab(tab) {
+      const next = tab === 'stats' ? 'stats' : 'logs'
+      if (this.activeTab === next) return
+      this.activeTab = next
+      if (next === 'stats') {
+        this.statsMounted = true
+        this.$nextTick(() => {
+          if (this.$refs.usageStats) {
+            this.$refs.usageStats.handleResize()
+          }
+        })
+      }
+      const currentQueryTab = this.$route && this.$route.query ? this.$route.query.tab : undefined
+      if (currentQueryTab !== next) {
+        this.$router.replace({
+          path: '/user/balance',
+          query: { ...(this.$route.query || {}), tab: next }
+        }).catch(() => {})
+      }
+    },
     updateViewport() {
       this.isMobile = (window.innerWidth || 1440) <= 768
     },
@@ -927,12 +1003,16 @@ export default {
       if (this.refreshing) return
       this.refreshing = true
       try {
-        await Promise.all([
+        const tasks = [
           this.fetchLogs(),
           this.fetchSummary(),
           this.fetchProfile(),
           this.fetchSiteConfig()
-        ])
+        ]
+        if (this.activeTab === 'stats' && this.$refs.usageStats) {
+          tasks.push(this.$refs.usageStats.fetchStats())
+        }
+        await Promise.all(tasks)
       } finally {
         this.refreshing = false
       }
@@ -1815,6 +1895,55 @@ export default {
       color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12.5px;
     }
+
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  }
+
+  .ios-view-segmented {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 11px;
+    background: rgba(118, 118, 128, 0.12);
+    gap: 2px;
+
+    .seg-item {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ios-label-tertiary, #6e6e73);
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 8.5px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+
+      &:hover:not(.active) {
+        color: var(--ios-label-primary, #1c1c1e);
+      }
+
+      &.active {
+        background: #ffffff;
+        color: var(--ios-blue, #007aff);
+        font-weight: 600;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+      }
+    }
+  }
+
+  .embedded-stats-panel {
+    width: 100%;
   }
 
   .premium-table-card {
@@ -3098,6 +3227,27 @@ export default {
 
       .stat-body .stat-v {
         font-size: 15px;
+      }
+    }
+
+    .section-header {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 10px;
+
+      .section-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    .ios-view-segmented {
+      flex: 1;
+      display: flex;
+
+      .seg-item {
+        flex: 1;
+        padding: 0 10px;
       }
     }
 

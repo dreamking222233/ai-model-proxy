@@ -573,10 +573,8 @@ export default {
         this.$message.info('当前为管理员视角，实时排行榜已就绪')
         this.fetchRanking(true)
       } else {
-        // 普通用户跳转至充值中心提升消费
-        this.$router.push('/user/recharge').catch(() => {
-          this.$router.push('/user/redemption').catch(() => {})
-        })
+        // 普通用户跳转至充值与资产页
+        this.$router.push('/user/recharge').catch(() => {})
       }
     },
     async fetchRanking(showSpinner = true) {

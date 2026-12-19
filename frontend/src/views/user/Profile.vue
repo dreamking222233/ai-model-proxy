@@ -1,76 +1,72 @@
 <template>
   <div class="profile-page">
-    <!-- Aurora background blobs -->
-    <div class="aurora-bg">
-      <div class="blob blob-1"></div>
-      <div class="blob blob-2"></div>
-      <div class="blob blob-3"></div>
-    </div>
-
     <div class="page-container">
+      <div class="ios-page-header">
+        <div>
+          <h1>个人中心</h1>
+          <p>查看账户基础信息与登录安全设置。</p>
+        </div>
+      </div>
+
       <div class="profile-layout-grid">
         <!-- Left: Identity & Info -->
         <div class="info-column">
-          <section class="identity-card-glass animate__animated animate__fadeInLeft">
+          <section class="identity-card-glass">
             <a-spin :spinning="loading">
               <div class="id-card-content">
-                <div class="avatar-box">
-                  <div class="avatar-inner">
-                    <a-avatar :size="100" class="main-avatar">
+                <div class="identity-header">
+                  <div class="avatar-box">
+                    <a-avatar :size="68" class="main-avatar">
                       {{ (userInfo.username || '?').charAt(0).toUpperCase() }}
                     </a-avatar>
                     <div class="status-indicator" :class="{ active: userInfo.status === 1 }"></div>
                   </div>
-                  <div class="avatar-glow"></div>
-                </div>
-
-                <div class="user-meta">
-                  <h1 class="username-title">{{ userInfo.username || '-' }}</h1>
-                  <div class="role-badge-wrap">
-                    <span class="role-badge" :class="userInfo.role">
-                      <a-icon :type="userInfo.role === 'admin' ? 'crown' : 'user'" />
-                      {{ userInfo.role === 'admin' ? 'SYSTEM ADMIN' : 'DEVELOPER' }}
-                    </span>
+                  <div class="user-meta">
+                    <h2 class="username-title">{{ userInfo.username || '-' }}</h2>
+                    <div class="role-badge-wrap">
+                      <span class="role-badge" :class="userInfo.role">
+                        <a-icon :type="userInfo.role === 'admin' ? 'crown' : 'user'" />
+                        {{ userInfo.role === 'admin' ? 'SYSTEM ADMIN' : 'DEVELOPER' }}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 <div class="detail-grid">
                   <div class="detail-item">
-                    <div class="d-icon"><a-icon type="mail" /></div>
-                    <div class="d-body">
-                      <div class="d-label">电子邮箱</div>
-                      <div class="d-val">{{ userInfo.email || '-' }}</div>
+                    <div class="d-label-group">
+                      <span class="d-icon"><a-icon type="mail" /></span>
+                      <span class="d-label">电子邮箱</span>
                     </div>
+                    <div class="d-val">{{ userInfo.email || '-' }}</div>
                   </div>
                   <div class="detail-item">
-                    <div class="d-icon"><a-icon type="wallet" /></div>
-                    <div class="d-body">
-                      <div class="d-label">可用余额</div>
-                      <div class="d-val balance-text">$ {{ userInfo.balance != null ? parseFloat(userInfo.balance).toFixed(4) : '0.0000' }}</div>
+                    <div class="d-label-group">
+                      <span class="d-icon is-orange"><a-icon type="wallet" /></span>
+                      <span class="d-label">可用余额</span>
                     </div>
+                    <div class="d-val balance-text">$ {{ userInfo.balance != null ? parseFloat(userInfo.balance).toFixed(4) : '0.0000' }}</div>
                   </div>
                   <div class="detail-item">
-                    <div class="d-icon"><a-icon :type="userInfo.subscription_summary && userInfo.subscription_summary.plan_kind === 'daily_quota' ? 'dashboard' : 'crown'" /></div>
-                    <div class="d-body">
-                      <div class="d-label">当前套餐</div>
-                      <div class="d-val">
-                        {{ subscriptionTitle }}
-                      </div>
+                    <div class="d-label-group">
+                      <span class="d-icon is-indigo"><a-icon :type="userInfo.subscription_summary && userInfo.subscription_summary.plan_kind === 'daily_quota' ? 'dashboard' : 'crown'" /></span>
+                      <span class="d-label">当前套餐</span>
                     </div>
+                    <div class="d-val">{{ subscriptionTitle }}</div>
                   </div>
                   <div class="detail-item">
-                    <div class="d-icon"><a-icon type="clock-circle" /></div>
-                    <div class="d-body">
-                      <div class="d-label">最后活跃</div>
-                      <div class="d-val">{{ userInfo.last_login_at ? formatUtcTime(userInfo.last_login_at) : '从未' }}</div>
+                    <div class="d-label-group">
+                      <span class="d-icon"><a-icon type="clock-circle" /></span>
+                      <span class="d-label">最后活跃</span>
                     </div>
+                    <div class="d-val">{{ userInfo.last_login_at ? formatUtcTime(userInfo.last_login_at) : '从未' }}</div>
                   </div>
                   <div class="detail-item">
-                    <div class="d-icon"><a-icon type="calendar" /></div>
-                    <div class="d-body">
-                      <div class="d-label">集成日期</div>
-                      <div class="d-val">{{ userInfo.created_at ? formatTime(userInfo.created_at) : '-' }}</div>
+                    <div class="d-label-group">
+                      <span class="d-icon"><a-icon type="calendar" /></span>
+                      <span class="d-label">集成日期</span>
                     </div>
+                    <div class="d-val">{{ userInfo.created_at ? formatTime(userInfo.created_at) : '-' }}</div>
                   </div>
                 </div>
               </div>
@@ -80,10 +76,10 @@
 
         <!-- Right: Actions & Security -->
         <div class="action-column">
-          <section class="security-card-glass animate__animated animate__fadeInRight">
+          <section class="security-card-glass">
             <div class="card-header-premium">
               <div class="h-icon"><a-icon type="safety-certificate" /></div>
-              <div>
+              <div class="h-text">
                 <h3 class="h-title">账户安全管理</h3>
                 <p class="h-subtitle">定期更换密码有助于保障您的 API 调用与账户资产安全。</p>
               </div>
@@ -97,10 +93,10 @@
                     placeholder="请输入当前密码"
                     class="glass-input"
                   >
-                    <a-icon slot="prefix" type="lock" style="color: rgba(102, 126, 234, 0.4)" />
+                    <a-icon slot="prefix" type="lock" class="input-prefix-icon" />
                   </a-input-password>
                 </a-form-item>
-                
+
                 <div class="form-row-split">
                   <a-form-item label="设置新密码" class="premium-form-item">
                     <a-input-password
@@ -129,7 +125,7 @@
           </section>
 
           <!-- Extra Hint Card -->
-          <div class="hint-card-glass animate__animated animate__fadeInUp" style="animation-delay: 0.3s">
+          <div class="hint-card-glass">
             <div class="hint-icon"><a-icon type="info-circle" /></div>
             <div class="hint-text">
               <strong>提示：</strong> 修改密码后，所有已登录的设备会话将保持有效，直到您手动退出或 Token 过期。为了安全，建议在公共设备修改后重新登录。
@@ -225,125 +221,325 @@ export default {
 <style lang="less" scoped>
 .profile-page {
   position: relative;
-  min-height: 100vh;
-  padding: 60px 20px;
-  overflow: hidden;
+  padding: 0;
   background: transparent;
 
-  @keyframes move {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(50px, 80px) scale(1.02); }
+  .page-container {
+    max-width: 1020px;
+    margin: 0 auto;
   }
 
-  .page-container { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; }
-
   .profile-layout-grid {
-    display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 16px;
+    align-items: start;
   }
 
   /* ===== Identity Card ===== */
   .identity-card-glass {
-    background: rgba(255, 255, 255, 0.65); border-radius: 32px;
-    padding: 48px 32px; border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 15px 50px rgba(0,0,0,0.03);
-    text-align: center;
-    
-    .avatar-box {
-      position: relative; width: 120px; height: 120px; margin: 0 auto 24px;
-      .avatar-inner {
-        position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 50%; padding: 4px; background: rgba(255, 255, 255, 0.8);
-        .main-avatar {
-          width: 100%; height: 100%; font-size: 40px; font-weight: 800; background: linear-gradient(135deg, #667eea, #764ba2);
-          display: flex; align-items: center; justify-content: center; color: #fff;
-        }
-        .status-indicator {
-          position: absolute; bottom: 8px; right: 8px; width: 14px; height: 14px; border-radius: 50%; background: #bfbfbf; border: 3px solid #fff;
-          &.active { background: #52c41a; box-shadow: 0 0 10px #52c41a; }
-        }
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 20px;
+  }
+
+  .identity-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .avatar-box {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    flex: 0 0 68px;
+
+    .main-avatar {
+      width: 68px;
+      height: 68px;
+      font-size: 28px;
+      font-weight: 700;
+      background: var(--ios-blue, #007aff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    .status-indicator {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ios-label-quaternary, #8e8e93);
+      border: 2.5px solid #ffffff;
+
+      &.active {
+        background: var(--ios-green-dot, #34c759);
       }
-      .avatar-glow {
-        position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #667eea; opacity: 0.2; border-radius: 50%;
+    }
+  }
+
+  .user-meta {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .username-title {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ios-label-primary, #1c1c1e);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    word-break: break-all;
+  }
+
+  .role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+
+    &.admin {
+      background: var(--ios-indigo-tint, rgba(88, 86, 214, 0.11));
+      color: var(--ios-indigo, #5856d6);
+    }
+
+    &.user {
+      background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+      color: var(--ios-blue, #007aff);
+    }
+  }
+
+  /* 经典 iOS 分组信息列表 */
+  .detail-grid {
+    background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
+    border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .detail-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+
+    & + .detail-item {
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
+
+    .d-label-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .d-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+      color: var(--ios-blue, #007aff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+
+      &.is-orange {
+        background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
+        color: var(--ios-orange, #c96a00);
+      }
+
+      &.is-indigo {
+        background: var(--ios-indigo-tint, rgba(88, 86, 214, 0.11));
+        color: var(--ios-indigo, #5856d6);
       }
     }
 
-    .username-title { font-size: 28px; font-weight: 800; color: #1a1a2e; margin-bottom: 8px; }
-    
-    .role-badge {
-      display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 1px;
-      &.admin { background: rgba(118, 75, 162, 0.1); color: #764ba2; border: 1px solid rgba(118, 75, 162, 0.2); }
-      &.user { background: rgba(102, 126, 234, 0.1); color: #667eea; border: 1px solid rgba(102, 126, 234, 0.2); }
+    .d-label {
+      font-size: 13px;
+      color: var(--ios-label-secondary, #48484a);
+      font-weight: 500;
     }
 
-    .detail-grid {
-      margin-top: 40px; text-align: left; display: flex; flex-direction: column; gap: 20px;
-      .detail-item {
-        display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 16px; transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
-        &:hover { background: rgba(255, 255, 255, 0.5); transform: translateX(2px); }
-        .d-icon {
-          width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); display: flex; align-items: center; justify-content: center; font-size: 18px; color: #667eea; border: 1px solid rgba(255, 255, 255, 0.5);
-        }
-        .d-label { font-size: 12px; color: #bfbfbf; font-weight: 600; margin-bottom: 2px; }
-        .d-val { font-size: 14px; font-weight: 700; color: #1a1a2e; font-family: monospace; }
-        .balance-text { color: #f2994a; }
-      }
+    .d-val {
+      min-width: 0;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ios-label-primary, #1c1c1e);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .balance-text {
+      color: var(--ios-orange, #c96a00);
     }
   }
 
   /* ===== Security Card ===== */
   .security-card-glass {
-    background: rgba(255, 255, 255, 0.6); border-radius: 32px;
-    padding: 40px; border: 1px solid rgba(255, 255, 255, 0.5); box-shadow: 0 10px 40px rgba(0,0,0,0.02);
-    margin-bottom: 24px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 20px 22px;
+    margin-bottom: 16px;
+  }
 
-    .card-header-premium {
-      display: flex; align-items: center; gap: 20px; margin-bottom: 32px;
-      .h-icon {
-        width: 52px; height: 52px; border-radius: 16px; background: #1a1a2e; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px;
-      }
-      .h-title { font-size: 18px; font-weight: 800; color: #1a1a2e; margin: 0; }
-      .h-subtitle { font-size: 13px; color: #8c8c8c; margin: 0; }
+  .card-header-premium {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+
+    .h-icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 11px;
+      background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+      color: var(--ios-blue, #007aff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .h-text {
+      min-width: 0;
+    }
+
+    .h-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ios-label-primary, #1c1c1e);
+      margin: 0 0 2px;
+    }
+
+    .h-subtitle {
+      font-size: 12.5px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      margin: 0;
+      line-height: 1.45;
     }
   }
 
   .premium-form-item {
-    margin-bottom: 24px;
-    /deep/ .ant-form-item-label > label { font-size: 13px; font-weight: 700; color: #1a1a2e; }
-  }
-  
-  .glass-input {
-    /deep/ .ant-input,
-    /deep/ .ant-input-password {
-      height: 48px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.4); transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
-      &:focus { border-color: #667eea; box-shadow: 0 0 15px rgba(102, 126, 234, 0.1); }
+    margin-bottom: 14px;
+
+    /deep/ .ant-form-item-label {
+      padding-bottom: 6px;
     }
-    /deep/ .ant-input-affix-wrapper {
-      height: 48px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.4); transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
-      &:hover { border-color: #667eea; }
-      &.ant-input-affix-wrapper-focused { border-color: #667eea; box-shadow: 0 0 15px rgba(102, 126, 234, 0.1); }
-      .ant-input { height: auto; border: none !important; }
+
+    /deep/ .ant-form-item-label > label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ios-label-secondary, #48484a);
     }
   }
 
-  .form-row-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .input-prefix-icon {
+    color: var(--ios-label-quaternary, #8e8e93);
+  }
+
+  .glass-input {
+    /deep/ .ant-input {
+      height: 40px;
+      border-radius: 10px;
+    }
+  }
+
+  .form-row-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .form-footer {
+    margin-top: 6px;
+  }
 
   .premium-submit-btn {
-    width: 100%; height: 52px; border-radius: 14px; font-size: 16px; font-weight: 800; background: #1a1a2e; border: none;
-    display: flex; align-items: center; justify-content: center; gap: 12px;
-    transition: background-color 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    &:hover { background: #333; transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-    &:active { transform: translateY(0); }
+    width: 100%;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
   }
 
   /* ===== Hint Card ===== */
   .hint-card-glass {
-    background: rgba(102, 126, 234, 0.05); border-radius: 20px; padding: 20px;
-    border: 1px solid rgba(102, 126, 234, 0.1); display: flex; gap: 16px; align-items: flex-start;
-    .hint-icon { font-size: 20px; color: #667eea; }
-    .hint-text { font-size: 13px; color: #5c6780; line-height: 1.6; }
+    background: rgba(0, 122, 255, 0.07);
+    border: 0.5px solid rgba(0, 122, 255, 0.18);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+
+    .hint-icon {
+      font-size: 16px;
+      color: var(--ios-blue, #007aff);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .hint-text {
+      font-size: 12.5px;
+      color: var(--ios-label-secondary, #48484a);
+      line-height: 1.6;
+    }
   }
 
   @media (max-width: 850px) {
-    .profile-layout-grid { grid-template-columns: 1fr; }
-    .form-row-split { grid-template-columns: 1fr; gap: 0; }
+    .profile-layout-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-row-split {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .identity-card-glass,
+    .security-card-glass {
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    .detail-item {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 4px;
+
+      .d-val {
+        text-align: left;
+        padding-left: 38px;
+      }
+    }
   }
 }
 </style>

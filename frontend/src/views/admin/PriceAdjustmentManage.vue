@@ -42,32 +42,32 @@
     <a-card :bordered="false" class="panel-card">
       <div class="table-toolbar">
         <div class="toolbar-left">
-          <a-select v-model="filters.model_series" allow-clear placeholder="系列" style="width: 150px" @change="handleFilterChange">
+          <a-select v-model="filters.model_series" allow-clear placeholder="系列" class="filter-select-sm" @change="handleFilterChange">
             <a-select-option v-for="item in seriesOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="filters.model_category" allow-clear placeholder="类别" style="width: 170px" @change="handleFilterChange">
+          <a-select v-model="filters.model_category" allow-clear placeholder="类别" class="filter-select-md" @change="handleFilterChange">
             <a-select-option v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="filters.model_type" allow-clear placeholder="类型" style="width: 150px" @change="handleFilterChange">
+          <a-select v-model="filters.model_type" allow-clear placeholder="类型" class="filter-select-sm" @change="handleFilterChange">
             <a-select-option v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="filters.enabled" allow-clear placeholder="状态" style="width: 120px" @change="handleFilterChange">
+          <a-select v-model="filters.enabled" allow-clear placeholder="状态" class="filter-select-xs" @change="handleFilterChange">
             <a-select-option :value="1">启用</a-select-option>
             <a-select-option :value="0">禁用</a-select-option>
           </a-select>
         </div>
-        <a-button :loading="loading" @click="fetchAll">
+        <a-button :loading="loading" @click="fetchAll" class="toolbar-refresh-btn">
           <a-icon type="reload" /> 刷新
         </a-button>
       </div>
 
       <a-table
         row-key="id"
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="rules"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 1080 }"
+        :scroll="{ x: 1420 }"
         @change="handleTableChange"
       >
         <template slot="series" slot-scope="text">
@@ -98,7 +98,7 @@
           <a @click="handleEdit(record)">编辑</a>
           <a-divider type="vertical" />
           <a-popconfirm title="确定删除该规则吗？" @confirm="handleDelete(record.id)">
-            <a style="color:#f5222d">删除</a>
+            <a class="danger-link">删除</a>
           </a-popconfirm>
         </template>
       </a-table>
@@ -111,24 +111,24 @@
             v-model="userRuleFilters.keyword"
             allow-clear
             placeholder="搜索用户 ID、用户名或邮箱"
-            style="width: 260px"
+            class="filter-search"
             @search="handleUserRuleFilterChange"
           />
-          <a-select v-model="userRuleFilters.model_series" allow-clear placeholder="系列" style="width: 150px" @change="handleUserRuleFilterChange">
+          <a-select v-model="userRuleFilters.model_series" allow-clear placeholder="系列" class="filter-select-sm" @change="handleUserRuleFilterChange">
             <a-select-option v-for="item in seriesOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="userRuleFilters.model_category" allow-clear placeholder="类别" style="width: 170px" @change="handleUserRuleFilterChange">
+          <a-select v-model="userRuleFilters.model_category" allow-clear placeholder="类别" class="filter-select-md" @change="handleUserRuleFilterChange">
             <a-select-option v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="userRuleFilters.model_type" allow-clear placeholder="类型" style="width: 150px" @change="handleUserRuleFilterChange">
+          <a-select v-model="userRuleFilters.model_type" allow-clear placeholder="类型" class="filter-select-sm" @change="handleUserRuleFilterChange">
             <a-select-option v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
           </a-select>
-          <a-select v-model="userRuleFilters.enabled" allow-clear placeholder="状态" style="width: 120px" @change="handleUserRuleFilterChange">
+          <a-select v-model="userRuleFilters.enabled" allow-clear placeholder="状态" class="filter-select-xs" @change="handleUserRuleFilterChange">
             <a-select-option :value="1">启用</a-select-option>
             <a-select-option :value="0">禁用</a-select-option>
           </a-select>
         </div>
-        <a-button :loading="userRuleLoading" @click="fetchUserRules">
+        <a-button :loading="userRuleLoading" @click="fetchUserRules" class="toolbar-refresh-btn">
           <a-icon type="reload" /> 刷新
         </a-button>
       </div>
@@ -139,7 +139,7 @@
         :data-source="userRules"
         :loading="userRuleLoading"
         :pagination="userRulePagination"
-        :scroll="{ x: 1220 }"
+        :scroll="{ x: 1510 }"
         @change="handleUserRuleTableChange"
       >
         <template slot="userInfo" slot-scope="text, record">
@@ -188,28 +188,28 @@
           <a-input v-model="form.name" placeholder="例如：GPT 夜间优惠" />
         </a-form-item>
         <a-row :gutter="16">
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12" :md="6">
             <a-form-item label="模型系列">
               <a-select v-model="form.model_series">
                 <a-select-option v-for="item in seriesOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12" :md="6">
             <a-form-item label="模型类别">
               <a-select v-model="form.model_category">
                 <a-select-option v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12" :md="6">
             <a-form-item label="模型类型">
               <a-select v-model="form.model_type">
                 <a-select-option v-for="item in typeOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12" :md="6">
             <a-form-item label="计费类型">
               <a-select v-model="form.billing_type">
                 <a-select-option v-for="item in billingOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
@@ -218,12 +218,12 @@
           </a-col>
         </a-row>
         <a-row :gutter="16">
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-item label="倍率">
               <a-input-number v-model="form.multiplier" :min="0.001" :max="100" :step="0.1" :precision="3" style="width:100%" />
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-item label="生效方式">
               <a-select v-model="form.schedule_type">
                 <a-select-option value="always">长期生效</a-select-option>
@@ -231,19 +231,19 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-item label="优先级">
               <a-input-number v-model="form.priority" :min="0" :max="9999" style="width:100%" />
             </a-form-item>
           </a-col>
         </a-row>
         <a-row v-if="form.schedule_type === 'daily_time'" :gutter="16">
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="开始时间（北京时间）">
               <a-input v-model="form.start_time" placeholder="23:00" />
             </a-form-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="结束时间（北京时间）">
               <a-input v-model="form.end_time" placeholder="07:00" />
             </a-form-item>
@@ -276,6 +276,7 @@ export default {
   name: 'PriceAdjustmentManage',
   data() {
     return {
+      isMobile: typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
       loading: false,
       effectiveLoading: false,
       rules: [],
@@ -349,6 +350,15 @@ export default {
     }
   },
   computed: {
+    displayColumns() {
+      if (!this.isMobile) return this.columns
+      return this.columns.map(col => {
+        if (!col.fixed) return col
+        const next = { ...col }
+        delete next.fixed
+        return next
+      })
+    },
     modalTitle() {
       return this.isEdit ? '编辑价格调控规则' : '新增价格调控规则'
     },
@@ -366,10 +376,18 @@ export default {
     }
   },
   mounted() {
+    this.handleResize()
+    window.addEventListener('resize', this.handleResize)
     this.fetchOptions()
     this.fetchAll()
   },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
+  },
   methods: {
+    handleResize() {
+      this.isMobile = window.innerWidth <= 768
+    },
     defaultForm() {
       return {
         name: '',
@@ -562,23 +580,30 @@ export default {
 
 <style lang="less" scoped>
 .price-adjustment-page {
-  padding: 24px;
+  padding: 0;
 }
 
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
 
   h2 {
     margin: 0;
+    font-size: 22px;
     font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.25;
   }
 
   p {
-    margin: 6px 0 0;
-    color: #64748b;
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ios-label-tertiary, #6e6e73);
   }
 }
 
@@ -589,53 +614,89 @@ export default {
 
 .effective-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(~"min(100%, 220px)", 1fr));
+  gap: 12px;
 }
 
 .effective-card {
-  padding: 16px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #f8fafc, #eef2ff);
-  border: 1px solid #e2e8f0;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 }
 
 .effective-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #334155;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ios-label-secondary, #48484a);
+  font-size: 13px;
 }
 
 .effective-rate {
   margin-top: 10px;
-  font-size: 28px;
-  font-weight: 800;
-  color: #0f172a;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ios-label-primary, #1c1c1e);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
 .effective-rule,
 .effective-time {
   margin-top: 4px;
-  color: #64748b;
+  color: var(--ios-label-tertiary, #6e6e73);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
 }
 
 .table-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   margin-bottom: 16px;
 }
 
 .toolbar-left {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.filter-search {
+  width: 260px;
+  max-width: 100%;
+}
+
+.filter-select-md {
+  width: 170px;
+}
+
+.filter-select-sm {
+  width: 150px;
+}
+
+.filter-select-xs {
+  width: 120px;
 }
 
 .rate-text {
-  font-weight: 700;
-  color: #0f766e;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ios-green, #248a3d);
+}
+
+.danger-link {
+  color: var(--ios-red, #d70015);
 }
 
 .user-rule-user {
@@ -644,12 +705,58 @@ export default {
   gap: 2px;
 
   strong {
-    color: #1f2937;
+    color: var(--ios-label-primary, #1c1c1e);
   }
 
   span {
-    color: #64748b;
+    color: var(--ios-label-tertiary, #6e6e73);
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    h2 {
+      font-size: 20px;
+    }
+  }
+
+  .effective-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .effective-card {
+    padding: 12px;
+  }
+
+  .effective-rate {
+    font-size: 22px;
+  }
+
+  .table-toolbar {
+    align-items: stretch;
+  }
+
+  .toolbar-left {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .filter-search,
+  .filter-select-md,
+  .filter-select-sm,
+  .filter-select-xs,
+  .toolbar-refresh-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .effective-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

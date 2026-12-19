@@ -11,7 +11,7 @@
       </a-button>
     </div>
 
-    <a-row :gutter="24">
+    <a-row :gutter="16">
       <a-col :xs="24" :lg="10">
         <a-card class="panel-card" :bordered="false">
           <div slot="title" class="card-title">
@@ -30,12 +30,12 @@
               />
             </a-form-model-item>
             <a-row :gutter="12">
-              <a-col :span="12">
+              <a-col :xs="24" :sm="12">
                 <a-form-model-item label="微信">
                   <a-input v-model="fixedForm.support_wechat" placeholder="微信联系方式" />
                 </a-form-model-item>
               </a-col>
-              <a-col :span="12">
+              <a-col :xs="24" :sm="12">
                 <a-form-model-item label="QQ">
                   <a-input v-model="fixedForm.support_qq" placeholder="QQ 联系方式" />
                 </a-form-model-item>
@@ -56,7 +56,7 @@
             额外公告
           </div>
           <div slot="extra" class="table-actions">
-            <a-select v-model="filters.status" allowClear placeholder="全部状态" style="width: 130px" @change="handleFilterChange">
+            <a-select v-model="filters.status" allowClear placeholder="全部状态" class="status-filter-select" @change="handleFilterChange">
               <a-select-option value="draft">草稿</a-select-option>
               <a-select-option value="published">已发布</a-select-option>
               <a-select-option value="offline">已下线</a-select-option>
@@ -67,12 +67,12 @@
           </div>
 
           <a-table
-            :columns="columns"
+            :columns="displayColumns"
             :data-source="list"
             :loading="loading"
             :pagination="pagination"
             row-key="id"
-            :scroll="{ x: 900 }"
+            :scroll="{ x: 980 }"
             @change="handleTableChange"
           >
             <template slot="titleCell" slot-scope="text, record">
@@ -120,7 +120,7 @@
           />
         </a-form-model-item>
         <a-row :gutter="16">
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-model-item label="状态">
               <a-select v-model="announcementForm.status">
                 <a-select-option value="draft">草稿</a-select-option>
@@ -129,12 +129,12 @@
               </a-select>
             </a-form-model-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-model-item label="排序">
               <a-input-number v-model="announcementForm.sort_order" :min="0" :step="1" style="width: 100%" />
             </a-form-model-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="12" :md="8">
             <a-form-model-item label="登录开屏">
               <a-switch v-model="announcementForm.show_popup" checked-children="弹出" un-checked-children="不弹" />
             </a-form-model-item>
@@ -160,6 +160,7 @@ export default {
   name: 'AnnouncementManage',
   data() {
     return {
+      isMobile: typeof window !== 'undefined' ? window.innerWidth <= 768 : false,
       loading: false,
       savingFixed: false,
       savingAnnouncement: false,
@@ -199,11 +200,30 @@ export default {
       ]
     }
   },
+  computed: {
+    displayColumns() {
+      if (!this.isMobile) return this.columns
+      return this.columns.map(col => {
+        if (!col.fixed) return col
+        const next = { ...col }
+        delete next.fixed
+        return next
+      })
+    }
+  },
   mounted() {
+    this.handleResize()
+    window.addEventListener('resize', this.handleResize)
     this.fetchFixedConfig()
     this.fetchAnnouncements()
   },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
+  },
   methods: {
+    handleResize() {
+      this.isMobile = window.innerWidth <= 768
+    },
     async fetchFixedConfig() {
       try {
         const res = await getAnnouncementConfig()
@@ -322,59 +342,117 @@ export default {
 
 <style lang="less" scoped>
 .announcement-manage-page {
+  padding: 0;
+
   .page-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
   }
 
   .page-title {
     margin: 0;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: 700;
-    color: #1f2937;
+    letter-spacing: -0.025em;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.25;
   }
 
   .page-subtitle {
-    margin: 6px 0 0;
-    color: #6b7280;
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--ios-label-tertiary, #6e6e73);
   }
 
   .panel-card {
-    border-radius: 8px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    margin-bottom: 16px;
+    border-radius: 18px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
   }
 
   .card-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
+
+    .anticon {
+      color: var(--ios-blue, #007aff);
+    }
   }
 
   .table-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
+  .status-filter-select {
+    width: 130px;
+  }
+
   .announcement-title {
-    font-weight: 700;
-    color: #111827;
+    font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
     margin-bottom: 4px;
   }
 
   .announcement-preview {
     max-width: 280px;
-    color: #6b7280;
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-size: 12.5px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .danger-link {
-    color: #ff4d4f;
+    color: var(--ios-red, #d70015);
+  }
+}
+
+@media (max-width: 768px) {
+  .announcement-manage-page {
+    .page-title {
+      font-size: 20px;
+    }
+
+    .panel-card {
+      border-radius: 16px;
+
+      /deep/ .ant-card-head-wrapper {
+        flex-wrap: wrap;
+        gap: 6px 10px;
+      }
+
+      /deep/ .ant-card-extra {
+        width: 100%;
+        margin-left: 0;
+        padding-top: 0;
+      }
+    }
+
+    .table-actions {
+      width: 100%;
+
+      .status-filter-select {
+        flex: 1 1 auto;
+        min-width: 120px;
+      }
+    }
+
+    .announcement-preview {
+      max-width: 220px;
+    }
   }
 }
 </style>

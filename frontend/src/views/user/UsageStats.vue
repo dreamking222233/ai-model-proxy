@@ -2,11 +2,11 @@
   <div class="usage-stats-page">
     <div class="page-container">
       <!-- Header Section -->
-      <section class="page-header-section animate__animated animate__fadeIn">
+      <section class="page-header-section">
         <div class="header-glass">
           <div class="header-left">
-            <div class="header-badge">Data Analytics</div>
-            <h1 class="page-title">用量<span>统计</span>分析</h1>
+            <div class="header-badge">DATA ANALYTICS</div>
+            <h1 class="page-title">用量统计分析</h1>
             <p class="page-desc">深度可视化您的模型调用轨迹，实时掌握消费趋势与资源分布。</p>
           </div>
           <div class="header-right">
@@ -23,13 +23,12 @@
         <!-- Summary Dashboard -->
         <div class="stats-dashboard-grid">
           <div
-            v-for="(card, index) in summaryCards"
+            v-for="card in summaryCards"
             :key="card.title"
-            class="stat-mini-card animate__animated animate__fadeInUp"
-            :style="{ animationDelay: `${index * 0.1}s` }"
+            class="stat-mini-card"
           >
             <div class="stat-mini-inner">
-              <div class="stat-mini-icon" :style="{ background: card.gradient }">
+              <div class="stat-mini-icon" :style="{ background: card.iconBg, color: card.iconColor }">
                 <a-icon :type="card.icon" />
               </div>
               <div class="stat-mini-info">
@@ -46,14 +45,13 @@
                 </div>
               </div>
             </div>
-            <div class="stat-mini-glow" :style="{ background: card.glow }"></div>
           </div>
         </div>
 
         <!-- Charts Dashboard -->
         <div class="charts-layout-row">
           <!-- Pie: Distribution -->
-          <div class="chart-glass-card distribution-card animate__animated animate__fadeInUp" style="animation-delay: 0.4s">
+          <div class="chart-glass-card distribution-card">
             <div class="chart-header">
               <div class="chart-header-left">
                 <h3 class="chart-title"><a-icon type="pie-chart" /> 请求分布</h3>
@@ -75,7 +73,7 @@
           </div>
 
           <!-- Bar: Token Usage -->
-          <div class="chart-glass-card tokens-card animate__animated animate__fadeInUp" style="animation-delay: 0.5s">
+          <div class="chart-glass-card tokens-card">
             <div class="chart-header">
               <div class="chart-header-left">
                 <h3 class="chart-title"><a-icon type="bar-chart" /> Token 资源消耗</h3>
@@ -98,10 +96,12 @@
         </div>
 
         <!-- Trend Chart: Full Width -->
-        <div v-show="days > 1" class="chart-glass-card trend-full-card animate__animated animate__fadeInUp" style="animation-delay: 0.6s">
+        <div v-show="days > 1" class="chart-glass-card trend-full-card">
           <div class="chart-header">
-            <h3 class="chart-title"><a-icon type="line-chart" /> 周期性增长趋势</h3>
-            <p class="chart-subtitle">多维度展示请求量与 Token 的时序演变</p>
+            <div class="chart-header-left">
+              <h3 class="chart-title"><a-icon type="line-chart" /> 周期性增长趋势</h3>
+              <p class="chart-subtitle">多维度展示请求量与 Token 的时序演变</p>
+            </div>
           </div>
           <div class="chart-wrapper">
             <div ref="trendChart" class="chart-instance trend-instance"></div>
@@ -112,15 +112,16 @@
         </div>
 
         <!-- Details Table -->
-        <div class="table-glass-section animate__animated animate__fadeInUp" style="animation-delay: 0.7s">
+        <div class="table-glass-section">
           <div class="section-header">
-            <h3 class="section-title">模型明细看板 <span>Detailed View</span></h3>
+            <h3 class="section-title">模型明细看板 <span>DETAILED VIEW</span></h3>
           </div>
           <div class="table-container-glass">
             <a-table
               :columns="columns"
               :data-source="byModel"
               :pagination="byModel.length > 10 ? pagination : false"
+              :scroll="{ x: 820 }"
               row-key="model_name"
               size="middle"
               class="premium-table"
@@ -186,13 +187,13 @@ echarts.use([
   CanvasRenderer
 ])
 
-// 扩展丰富调色板，支持更多模型对比
+// iOS 清爽蓝色与克制语义调色板
 const VIZ_COLORS = [
-  '#667eea', '#38ef7d', '#36cfc9', '#fa8c16', '#764ba2',
-  '#1890ff', '#f5222d', '#faad14', '#722ed1', '#eb2f96',
-  '#13c2c2', '#52c41a', '#2f54eb', '#fa541c', '#a0d911', '#9254de'
+  '#007aff', '#34c759', '#5856d6', '#ff9500', '#32ade6',
+  '#af52de', '#ff3b30', '#00c7be', '#5ac8fa', '#ffcc00',
+  '#30b0c7', '#248a3d', '#0055d4', '#c96a00', '#8e8e93', '#a2845e'
 ]
-const OTHERS_COLOR = '#94a3b8'
+const OTHERS_COLOR = '#aeaeb2'
 
 export default {
   name: 'UsageStats',
@@ -270,22 +271,22 @@ export default {
           title: '总请求量',
           value: this.summary.total_requests || 0,
           icon: 'thunderbolt',
-          gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          glow: 'rgba(102, 126, 234, 0.2)'
+          iconBg: 'rgba(0, 122, 255, 0.11)',
+          iconColor: '#007aff'
         },
         {
           title: '成功会话',
           value: this.summary.total_success || 0,
           icon: 'check-circle',
-          gradient: 'linear-gradient(135deg, #38ef7d 0%, #11998e 100%)',
-          glow: 'rgba(56, 239, 125, 0.2)'
+          iconBg: 'rgba(52, 199, 89, 0.12)',
+          iconColor: '#248a3d'
         },
         {
           title: 'Token 消耗',
           value: this.summary.total_tokens || 0,
           icon: 'fire',
-          gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-          glow: 'rgba(240, 147, 251, 0.2)'
+          iconBg: 'rgba(88, 86, 214, 0.11)',
+          iconColor: '#5856d6'
         },
         {
           title: '费用支出',
@@ -293,8 +294,8 @@ export default {
           decimals: 3,
           prefix: '$',
           icon: 'wallet',
-          gradient: 'linear-gradient(135deg, #faad14 0%, #fa709a 100%)',
-          glow: 'rgba(250, 173, 20, 0.2)'
+          iconBg: 'rgba(255, 149, 0, 0.12)',
+          iconColor: '#c96a00'
         }
       ]
     },
@@ -399,12 +400,12 @@ export default {
           formatter: (params) => {
             const percent = totalRequests > 0 ? ((params.value / totalRequests) * 100).toFixed(1) : 0
             return `
-              <div style="font-weight: 700; margin-bottom: 4px; color: #1a1a2e;">${params.name}</div>
+              <div style="font-weight: 700; margin-bottom: 4px; color: #1c1c1e;">${params.name}</div>
               <div style="display:flex; align-items:center; gap: 8px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${params.color}"></span>
-                <span style="color:#595959">请求量:</span>
-                <strong style="color:#667eea">${this.formatNumber(params.value)} 次</strong>
-                <span style="color:#8c8c8c">(${percent}%)</span>
+                <span style="color:#6e6e73">请求量:</span>
+                <strong style="color:#007aff">${this.formatNumber(params.value)} 次</strong>
+                <span style="color:#8e8e93">(${percent}%)</span>
               </div>
             `
           }
@@ -523,14 +524,14 @@ export default {
           width: 8,
           startValue: 0,
           endValue: 7, // 默认聚焦前 8 个，其余平滑滚动
-          fillerColor: 'rgba(102, 126, 234, 0.25)',
+          fillerColor: 'rgba(0, 122, 255, 0.22)',
           borderColor: 'transparent',
-          backgroundColor: '#f8fafc',
+          backgroundColor: 'rgba(118, 118, 128, 0.09)',
           showDataShadow: false,
           showDetail: false,
           brushSelect: false,
           handleSize: 12,
-          handleStyle: { color: '#667eea', borderColor: '#667eea' }
+          handleStyle: { color: '#007aff', borderColor: '#007aff' }
         },
         {
           type: 'inside',
@@ -550,7 +551,7 @@ export default {
           borderWidth: 1,
           borderRadius: 8,
           padding: [10, 14],
-          axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(102, 126, 234, 0.06)' } },
+          axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(0, 122, 255, 0.06)' } },
           extraCssText: 'box-shadow: 0 8px 24px rgba(0,0,0,0.08);',
           formatter: (params) => {
             if (!params || !params.length) return ''
@@ -561,18 +562,18 @@ export default {
             const outputVal = outputItem ? Number(outputItem.value) : 0
             const total = inputVal + outputVal
             return `
-              <div style="font-weight: 700; margin-bottom: 6px; color: #1a1a2e;">${modelName}</div>
+              <div style="font-weight: 700; margin-bottom: 6px; color: #1c1c1e;">${modelName}</div>
               <div style="display:flex; justify-content:space-between; gap:16px; font-size:12px; margin-bottom:3px;">
-                <span style="color:#667eea">● 输入 Token</span>
+                <span style="color:#007aff">● 输入 Token</span>
                 <strong>${this.formatNumber(inputVal)}</strong>
               </div>
               <div style="display:flex; justify-content:space-between; gap:16px; font-size:12px; margin-bottom:3px;">
-                <span style="color:#36cfc9">● 输出 Token</span>
+                <span style="color:#34c759">● 输出 Token</span>
                 <strong>${this.formatNumber(outputVal)}</strong>
               </div>
-              <div style="border-top:1px dashed #e2e8f0; margin-top:4px; padding-top:4px; display:flex; justify-content:space-between; gap:16px; font-size:12px;">
-                <span style="color:#595959">合计消耗</span>
-                <strong style="color:#1a1a2e">${this.formatNumber(total)}</strong>
+              <div style="border-top:1px dashed #e5e5ea; margin-top:4px; padding-top:4px; display:flex; justify-content:space-between; gap:16px; font-size:12px;">
+                <span style="color:#6e6e73">合计消耗</span>
+                <strong style="color:#1c1c1e">${this.formatNumber(total)}</strong>
               </div>
             `
           }
@@ -620,7 +621,7 @@ export default {
             type: 'bar',
             stack: 'total',
             data: inputTokens,
-            itemStyle: { color: '#667eea' },
+            itemStyle: { color: '#007aff' },
             barMaxWidth: 16
           },
           {
@@ -629,10 +630,7 @@ export default {
             stack: 'total',
             data: outputTokens,
             itemStyle: {
-              color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-                { offset: 0, color: '#36cfc9' },
-                { offset: 1, color: '#38ef7d' }
-              ]),
+              color: '#34c759',
               borderRadius: [0, 4, 4, 0]
             },
             barMaxWidth: 16
@@ -686,12 +684,13 @@ export default {
             type: 'line',
             smooth: true,
             data: this.dailyTrend.map(d => d.request_count),
-            lineStyle: { width: 4, color: '#667eea', shadowBlur: 10, shadowColor: 'rgba(102,126,234,0.3)' },
+            lineStyle: { width: 2.5, color: '#007aff' },
+            itemStyle: { color: '#007aff' },
             showSymbol: false,
             areaStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: 'rgba(102, 126, 234, 0.15)' },
-                { offset: 1, color: 'rgba(102, 126, 234, 0)' }
+                { offset: 0, color: 'rgba(0, 122, 255, 0.14)' },
+                { offset: 1, color: 'rgba(0, 122, 255, 0)' }
               ])
             }
           },
@@ -701,12 +700,13 @@ export default {
             yAxisIndex: 1,
             smooth: true,
             data: this.dailyTrend.map(d => d.total_tokens),
-            lineStyle: { width: 4, color: '#fa8c16', shadowBlur: 10, shadowColor: 'rgba(250,140,22,0.3)' },
+            lineStyle: { width: 2.5, color: '#ff9500' },
+            itemStyle: { color: '#ff9500' },
             showSymbol: false,
             areaStyle: {
               color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: 'rgba(250, 140, 22, 0.15)' },
-                { offset: 1, color: 'rgba(250, 140, 22, 0)' }
+                { offset: 0, color: 'rgba(255, 149, 0, 0.12)' },
+                { offset: 1, color: 'rgba(255, 149, 0, 0)' }
               ])
             }
           }
@@ -726,11 +726,11 @@ export default {
       }, 120)
     },
     getRateColor(record) {
-      if (record.request_count === 0) return '#f0f0f0'
+      if (record.request_count === 0) return '#e5e5ea'
       const rate = record.success_count / record.request_count
-      if (rate >= 0.95) return '#52c41a'
-      if (rate >= 0.8) return '#faad14'
-      return '#f5222d'
+      if (rate >= 0.95) return '#34c759'
+      if (rate >= 0.8) return '#ff9500'
+      return '#ff3b30'
     },
     getTokenPercent(part, total) {
       if (!total || !part) return '0%'
@@ -753,171 +753,486 @@ export default {
 <style lang="less" scoped>
 .usage-stats-page {
   position: relative;
-  min-height: 100vh;
-  padding: 40px 20px;
+  padding: 0;
   background: transparent;
 
-  .page-container { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; }
+  .page-container {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
 
   /* ===== Page Header ===== */
   .page-header-section {
-    margin-bottom: 32px;
+    margin-bottom: 16px;
+
     .header-glass {
-      background: rgba(255, 255, 255, 0.92); border-radius: 24px;
-      padding: 32px 40px; display: flex; justify-content: space-between; align-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      border-radius: 18px;
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+
+      .header-left {
+        flex: 1;
+        min-width: 0;
+      }
 
       .header-badge {
-        display: inline-block; padding: 2px 12px; background: rgba(102, 126, 234, 0.1); color: #667eea;
-        border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 12px;
+        display: inline-block;
+        padding: 2px 9px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        color: var(--ios-blue, #007aff);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
       }
+
       .page-title {
-        font-size: 30px; font-weight: 800; color: #1a1a2e; margin-bottom: 8px;
-        span { background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ios-label-primary, #1c1c1e);
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+        margin: 0 0 4px;
       }
-      .page-desc { font-size: 14px; color: #8c8c8c; margin: 0; }
+
+      .page-desc {
+        font-size: 13px;
+        color: var(--ios-label-tertiary, #6e6e73);
+        margin: 0;
+      }
     }
   }
 
+  /* iOS 分段控制器日期切换 */
   .premium-radio-group {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 11px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+
     /deep/ .ant-radio-button-wrapper {
-      height: 48px; line-height: 46px; border-radius: 12px; margin: 0 4px; border: 1px solid #f0f0f0; background: #fff; color: #8c8c8c; font-weight: 600;
-      &:first-child { border-radius: 12px; }
-      &:last-child { border-radius: 12px; }
-      &::before { display: none; }
-      &:hover { color: #667eea; border-color: #667eea; }
+      height: 32px;
+      line-height: 32px;
+      padding: 0 14px;
+      border: none !important;
+      border-radius: 8px !important;
+      background: transparent;
+      color: var(--ios-label-secondary, #48484a);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: none !important;
+
+      &::before {
+        display: none;
+      }
+
+      &:hover {
+        color: var(--ios-blue, #007aff);
+      }
     }
-    /deep/ .ant-radio-button-wrapper-checked {
-      background: #667eea !important; color: #fff !important; border-color: #667eea !important;
-      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3) !important;
+
+    /deep/ .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+      background: #ffffff !important;
+      color: var(--ios-blue, #007aff) !important;
+      font-weight: 600;
+      box-shadow: var(--ios-shadow-thumb) !important;
     }
   }
 
   /* ===== Summary Dashboard ===== */
   .stats-dashboard-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 32px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
   }
-  .stat-mini-card {
-    background: rgba(255, 255, 255, 0.94); border-radius: 24px; padding: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.6); position: relative; overflow: hidden;
-    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-    &:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 8px 20px rgba(15,23,42,0.05); }
 
-    .stat-mini-inner { display: flex; align-items: center; gap: 16px; position: relative; z-index: 2; }
+  .stat-mini-card {
+    min-width: 0;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 16px 18px;
+
+    .stat-mini-inner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
     .stat-mini-icon {
-      width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; color: #fff;
-      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
     }
-    .stat-mini-label { font-size: 13px; color: #8c8c8c; font-weight: 600; margin-bottom: 2px; }
+
+    .stat-mini-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stat-mini-label {
+      font-size: 12.5px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
     .stat-mini-value {
-      font-size: 24px; font-weight: 800; color: #1a1a2e; font-family: 'MonoLisa', monospace;
-      .prefix { font-size: 16px; margin-right: 2px; }
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ios-label-primary, #1c1c1e);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+
+      .prefix {
+        font-size: 15px;
+        margin-right: 2px;
+        font-weight: 600;
+        color: var(--ios-label-tertiary, #6e6e73);
+      }
     }
-    .stat-mini-glow { position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; opacity: 0.08; pointer-events: none; }
   }
 
   /* ===== Charts Layout ===== */
-  .charts-layout-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; margin-bottom: 24px; }
+  .charts-layout-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
   .chart-glass-card {
-    background: rgba(255, 255, 255, 0.94); border-radius: 28px; padding: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 8px 22px rgba(15,23,42,0.03);
-    
+    min-width: 0;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 18px 20px;
+
     .chart-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 16px;
-      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      gap: 8px 12px;
 
-      .chart-header-left { flex: 1; min-width: 0; }
-      .chart-header-actions { flex-shrink: 0; }
+      .chart-header-left {
+        flex: 1;
+        min-width: 140px;
+      }
+
+      .chart-header-actions {
+        flex-shrink: 0;
+      }
     }
-    .chart-title { font-size: 17px; font-weight: 800; color: #1a1a2e; margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
-    .chart-subtitle { font-size: 12px; color: #bfbfbf; font-weight: 500; }
-    
-    .chart-wrapper { height: 320px; position: relative; }
-    .chart-instance { height: 100%; width: 100%; }
-    .trend-instance { height: 380px; }
-    .chart-empty-state { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+    .chart-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ios-label-primary, #1c1c1e);
+      margin: 0 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .anticon {
+        color: var(--ios-blue, #007aff);
+      }
+    }
+
+    .chart-subtitle {
+      font-size: 12px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      margin: 0;
+    }
+
+    .chart-wrapper {
+      height: 300px;
+      position: relative;
+    }
+
+    .chart-instance {
+      height: 100%;
+      width: 100%;
+    }
+
+    .chart-empty-state {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   }
-  .trend-full-card { margin-bottom: 24px; .chart-wrapper { height: 380px; } }
+
+  .trend-full-card {
+    margin-bottom: 16px;
+
+    .chart-wrapper {
+      height: 320px;
+    }
+  }
 
   .chart-switch-radio {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+
     /deep/ .ant-radio-button-wrapper {
-      height: 28px;
+      height: 26px;
       line-height: 26px;
       padding: 0 10px;
       font-size: 12px;
-      border-radius: 8px;
-      border-color: #e2e8f0;
-      color: #64748b;
+      border: none !important;
+      border-radius: 7px !important;
+      background: transparent;
+      color: var(--ios-label-secondary, #48484a);
       font-weight: 500;
-      &:first-child { border-radius: 8px 0 0 8px; }
-      &:last-child { border-radius: 0 8px 8px 0; }
-      &::before { display: none; }
-      &:hover { color: #667eea; }
-    }
-    /deep/ .ant-radio-button-wrapper-checked {
-      background: #667eea !important;
-      border-color: #667eea !important;
-      color: #fff !important;
       box-shadow: none !important;
+
+      &::before {
+        display: none;
+      }
+
+      &:hover {
+        color: var(--ios-blue, #007aff);
+      }
+    }
+
+    /deep/ .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+      background: #ffffff !important;
+      color: var(--ios-blue, #007aff) !important;
+      font-weight: 600;
+      box-shadow: var(--ios-shadow-thumb) !important;
     }
   }
 
   /* ===== Table Section ===== */
   .table-glass-section {
     .section-header {
-      margin-bottom: 20px;
+      margin-bottom: 12px;
+
       .section-title {
-        font-size: 20px; font-weight: 800; color: #1a1a2e; display: flex; align-items: center; gap: 12px;
-        &::before { content: ''; width: 4px; height: 18px; background: #667eea; border-radius: 2px; }
-        span { font-size: 13px; font-weight: 500; color: #bfbfbf; font-family: monospace; text-transform: uppercase; }
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--ios-label-primary, #1c1c1e);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+
+        &::before {
+          content: '';
+          width: 3.5px;
+          height: 16px;
+          background: var(--ios-blue, #007aff);
+          border-radius: 2px;
+        }
+
+        span {
+          font-size: 11px;
+          font-weight: 500;
+          color: var(--ios-label-quaternary, #8e8e93);
+          font-family: var(--ios-font-mono);
+          letter-spacing: 0.05em;
+        }
       }
     }
+
     .table-container-glass {
-      background: rgba(255, 255, 255, 0.94); border-radius: 24px; overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      padding-bottom: 8px;
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      border-radius: 18px;
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+      padding-bottom: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
 
       /deep/ .ant-pagination {
-        margin: 16px 24px;
+        margin: 14px 16px 8px;
       }
-    }
-  }
-
-  .premium-table {
-    /deep/ .ant-table {
-      background: transparent;
-      .ant-table-thead > tr > th { background: rgba(245, 247, 255, 0.4); padding: 18px 24px; font-weight: 700; color: #595959; }
-      .ant-table-tbody > tr > td { padding: 18px 24px; border-bottom: 1px solid #f8f8f8; }
-      .ant-table-tbody > tr:hover > td { background: rgba(102, 126, 234, 0.04) !important; }
     }
   }
 
   .model-cell {
-    display: flex; align-items: center; gap: 10px;
-    .model-dot { width: 8px; height: 8px; border-radius: 50%; background: #667eea; box-shadow: 0 0 6px #667eea; }
-    .model-text { font-weight: 700; color: #1a1a2e; font-size: 14px; }
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+
+    .model-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      border-radius: 50%;
+      background: var(--ios-blue, #007aff);
+    }
+
+    .model-text {
+      font-weight: 600;
+      color: var(--ios-label-primary, #1c1c1e);
+      font-size: 13.5px;
+      word-break: break-all;
+    }
   }
 
-  .num-text { font-family: 'MonoLisa', monospace; font-weight: 700; color: #1a1a2e; }
+  .num-text {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
+  }
 
   .token-viz-cell {
     .token-bar-stacked {
-      display: flex; height: 6px; border-radius: 3px; background: #f1f5f9; overflow: hidden; margin-bottom: 8px;
-      .segment { height: 100%; &.input { background: #667eea; } &.output { background: linear-gradient(90deg, #36cfc9, #38ef7d); } }
+      display: flex;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      overflow: hidden;
+      margin-bottom: 6px;
+
+      .segment {
+        height: 100%;
+
+        &.input {
+          background: var(--ios-blue, #007aff);
+        }
+
+        &.output {
+          background: var(--ios-green-dot, #34c759);
+        }
+      }
     }
+
     .token-labels {
-      display: flex; align-items: center; gap: 12px; font-size: 11px; color: #8c8c8c; font-weight: 600;
-      .val { color: #1a1a2e; font-family: monospace; }
-      .total { margin-left: auto; color: #595959; }
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: 11.5px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 500;
+
+      .val {
+        color: var(--ios-label-primary, #1c1c1e);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .total {
+        margin-left: auto;
+        color: var(--ios-label-secondary, #48484a);
+      }
     }
   }
 
-  @media (max-width: 1000px) {
-    .charts-layout-row { grid-template-columns: 1fr; }
-    .header-glass { flex-direction: column; align-items: flex-start; gap: 20px; }
+  @media (max-width: 1100px) {
+    .stats-dashboard-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .charts-layout-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .page-header-section .header-glass {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    .header-right {
+      width: 100%;
+    }
+
+    .premium-radio-group {
+      width: 100%;
+      display: flex;
+
+      /deep/ .ant-radio-button-wrapper {
+        flex: 1;
+        text-align: center;
+        padding: 0 8px;
+      }
+    }
+
+    .stats-dashboard-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat-mini-card {
+      padding: 12px;
+      border-radius: 16px;
+
+      .stat-mini-inner {
+        gap: 10px;
+      }
+
+      .stat-mini-icon {
+        width: 34px;
+        height: 34px;
+        flex-basis: 34px;
+        border-radius: 10px;
+        font-size: 16px;
+      }
+
+      .stat-mini-label {
+        font-size: 12px;
+      }
+
+      .stat-mini-value {
+        font-size: 17px;
+
+        .prefix {
+          font-size: 13px;
+        }
+      }
+    }
+
+    .chart-glass-card {
+      padding: 14px;
+      border-radius: 16px;
+
+      .chart-wrapper {
+        height: 280px;
+      }
+    }
+
+    .trend-full-card .chart-wrapper {
+      height: 250px;
+    }
+
+    .table-container-glass {
+      border-radius: 16px;
+    }
   }
 }
 </style>

@@ -1,124 +1,313 @@
 <template>
-  <a-layout id="user-layout" class="fixed-layout">
-    <!-- Sidebar - fixed -->
+  <a-layout id="user-layout" class="ios-layout">
+    <!-- 桌面端：iOS 轻量毛玻璃固定侧边栏（3 处真毛玻璃壳层之一） -->
     <a-layout-sider
+      v-if="!isMobile"
       v-model="collapsed"
       collapsible
       :trigger="null"
-      class="user-sider"
+      :width="236"
+      :collapsed-width="76"
+      class="ios-sider"
     >
       <!-- Logo 区域 -->
-      <div class="logo" :class="{ 'logo-collapsed': collapsed }">
-        <div class="logo-icon-wrap">
-          <img :src="require('@/assets/brand-logo.png')" class="logo-img" alt="logo" />
+      <div class="sider-brand" :class="{ 'is-collapsed': collapsed }">
+        <div class="brand-icon-wrap">
+          <img :src="require('@/assets/brand-logo.png')" class="brand-img" alt="logo" />
         </div>
-        <transition name="logo-text-fade">
-          <span v-if="!collapsed" class="logo-text">{{ siteName }}</span>
-        </transition>
+        <span v-if="!collapsed" class="brand-name">{{ siteName }}</span>
       </div>
 
       <!-- 菜单区域 -->
-      <div class="sider-menu-wrapper">
+      <div class="sider-menu-scroll">
         <a-menu
-          theme="dark"
+          theme="light"
           mode="inline"
           :selectedKeys="selectedKeys"
           @click="handleMenuClick"
-          class="user-menu"
+          class="ios-menu"
         >
-          <a-menu-item key="/user/chat">
-            <a-icon type="message" />
-            <span>AI 对话</span>
-          </a-menu-item>
-          <a-menu-item key="/user/media-workbench">
-            <a-icon type="picture" />
-            <span>媒体工作台</span>
-          </a-menu-item>
-          <a-menu-item key="/user/m-chat">
-            <a-icon type="mobile" />
-            <span>手机端对话</span>
-          </a-menu-item>
-          <a-menu-item key="/user/dashboard">
-            <a-icon type="dashboard" />
-            <span>仪表盘</span>
-          </a-menu-item>
-          <a-menu-item key="/user/api-keys">
-            <a-icon type="key" />
-            <span id="tour-menu-api-keys">API 密钥</span>
-          </a-menu-item>
-          <a-menu-item key="/user/balance">
-            <a-icon type="file-text" />
-            <span>账单记录</span>
-          </a-menu-item>
-          <a-menu-item key="/user/asset-source">
-            <a-icon type="profile" />
-            <span>资产来源</span>
-          </a-menu-item>
-          <a-menu-item key="/user/promotion">
-            <a-icon type="share-alt" />
-            <span>推广链接</span>
-          </a-menu-item>
-          <a-menu-item key="/user/redemption">
-            <a-icon type="gift" />
-            <span>兑换码充值</span>
-          </a-menu-item>
-          <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
-            <a-icon type="wallet" />
-            <span>在线充值</span>
-          </a-menu-item>
-          <a-menu-item key="/user/models">
-            <a-icon type="appstore" />
-            <span>模型列表</span>
-          </a-menu-item>
-          <a-menu-item key="/user/stats">
-            <a-icon type="pie-chart" />
-            <span>用量统计</span>
-          </a-menu-item>
-          <a-menu-item key="/user/ranking">
-            <a-icon type="trophy" />
-            <span>使用排行</span>
-          </a-menu-item>
-          <a-menu-item key="/user/quickstart">
-            <a-icon type="rocket" />
-            <span id="tour-menu-quickstart">快速开始</span>
-          </a-menu-item>
+          <a-menu-item-group v-if="!collapsed" key="g-workspace" title="工作空间">
+            <a-menu-item key="/user/dashboard">
+              <a-icon type="dashboard" />
+              <span>仪表盘</span>
+            </a-menu-item>
+            <a-menu-item key="/user/chat">
+              <a-icon type="message" />
+              <span>AI 对话</span>
+            </a-menu-item>
+            <a-menu-item key="/user/media-workbench">
+              <a-icon type="picture" />
+              <span>媒体工作台</span>
+            </a-menu-item>
+            <a-menu-item key="/user/m-chat">
+              <a-icon type="mobile" />
+              <span>手机端对话</span>
+            </a-menu-item>
+          </a-menu-item-group>
+          <template v-else>
+            <a-menu-item key="/user/dashboard">
+              <a-icon type="dashboard" />
+              <span>仪表盘</span>
+            </a-menu-item>
+            <a-menu-item key="/user/chat">
+              <a-icon type="message" />
+              <span>AI 对话</span>
+            </a-menu-item>
+            <a-menu-item key="/user/media-workbench">
+              <a-icon type="picture" />
+              <span>媒体工作台</span>
+            </a-menu-item>
+            <a-menu-item key="/user/m-chat">
+              <a-icon type="mobile" />
+              <span>手机端对话</span>
+            </a-menu-item>
+          </template>
+
+          <a-menu-item-group v-if="!collapsed" key="g-dev" title="开发接入">
+            <a-menu-item key="/user/api-keys">
+              <a-icon type="key" />
+              <span id="tour-menu-api-keys">API 密钥</span>
+            </a-menu-item>
+            <a-menu-item key="/user/models">
+              <a-icon type="appstore" />
+              <span>模型列表</span>
+            </a-menu-item>
+            <a-menu-item key="/user/quickstart">
+              <a-icon type="rocket" />
+              <span id="tour-menu-quickstart">快速开始</span>
+            </a-menu-item>
+          </a-menu-item-group>
+          <template v-else>
+            <a-menu-item key="/user/api-keys">
+              <a-icon type="key" />
+              <span id="tour-menu-api-keys">API 密钥</span>
+            </a-menu-item>
+            <a-menu-item key="/user/models">
+              <a-icon type="appstore" />
+              <span>模型列表</span>
+            </a-menu-item>
+            <a-menu-item key="/user/quickstart">
+              <a-icon type="rocket" />
+              <span id="tour-menu-quickstart">快速开始</span>
+            </a-menu-item>
+          </template>
+
+          <a-menu-item-group v-if="!collapsed" key="g-finance" title="账单与资产">
+            <a-menu-item key="/user/balance">
+              <a-icon type="file-text" />
+              <span>账单记录</span>
+            </a-menu-item>
+            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>在线充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/redemption">
+              <a-icon type="gift" />
+              <span>兑换码充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/asset-source">
+              <a-icon type="profile" />
+              <span>资产来源</span>
+            </a-menu-item>
+            <a-menu-item key="/user/stats">
+              <a-icon type="pie-chart" />
+              <span>用量统计</span>
+            </a-menu-item>
+            <a-menu-item key="/user/ranking">
+              <a-icon type="trophy" />
+              <span>使用排行</span>
+            </a-menu-item>
+            <a-menu-item key="/user/promotion">
+              <a-icon type="share-alt" />
+              <span>推广链接</span>
+            </a-menu-item>
+          </a-menu-item-group>
+          <template v-else>
+            <a-menu-item key="/user/balance">
+              <a-icon type="file-text" />
+              <span>账单记录</span>
+            </a-menu-item>
+            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>在线充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/redemption">
+              <a-icon type="gift" />
+              <span>兑换码充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/asset-source">
+              <a-icon type="profile" />
+              <span>资产来源</span>
+            </a-menu-item>
+            <a-menu-item key="/user/stats">
+              <a-icon type="pie-chart" />
+              <span>用量统计</span>
+            </a-menu-item>
+            <a-menu-item key="/user/ranking">
+              <a-icon type="trophy" />
+              <span>使用排行</span>
+            </a-menu-item>
+            <a-menu-item key="/user/promotion">
+              <a-icon type="share-alt" />
+              <span>推广链接</span>
+            </a-menu-item>
+          </template>
         </a-menu>
       </div>
 
-      <!-- 底部用户信息 (仅展开时显示) -->
+      <!-- 底部用户信息 -->
       <div class="sider-footer" v-if="!collapsed">
-        <div class="sider-footer-divider"></div>
-        <div class="sider-user-info" @click="$router.push('/user/profile')">
-          <a-avatar size="small" icon="user" class="sider-avatar" />
-          <span class="sider-username">{{ username }}</span>
+        <div class="sider-user-card" @click="$router.push('/user/profile')">
+          <a-avatar size="small" icon="user" class="ios-avatar" />
+          <div class="sider-user-meta">
+            <div class="sider-username">{{ username }}</div>
+            <div class="sider-user-sub">个人信息与安全</div>
+          </div>
           <a-icon type="right" class="sider-arrow" />
         </div>
       </div>
     </a-layout-sider>
 
-    <!-- Main area -->
-    <a-layout class="main-layout" :style="{ marginLeft: collapsed ? '80px' : '200px' }">
-      <!-- Header - fixed -->
-      <a-layout-header class="user-header">
-        <div class="header-left">
-          <a-icon
-            class="trigger"
-            :type="collapsed ? 'menu-unfold' : 'menu-fold'"
-            @click="collapsed = !collapsed"
-          />
+    <!-- 手机端：iOS 毛玻璃侧滑全功能导航抽屉 -->
+    <a-drawer
+      v-if="isMobile"
+      placement="left"
+      :width="280"
+      :visible="mobileDrawerVisible"
+      :closable="false"
+      :bodyStyle="{ padding: 0, height: '100%', display: 'flex', flexDirection: 'column' }"
+      wrapClassName="ios-mobile-nav-drawer"
+      @close="mobileDrawerVisible = false"
+    >
+      <div class="drawer-brand-bar">
+        <div class="drawer-brand-left">
+          <div class="brand-icon-wrap">
+            <img :src="require('@/assets/brand-logo.png')" class="brand-img" alt="logo" />
+          </div>
+          <span class="brand-name">{{ siteName }}</span>
         </div>
+        <button type="button" class="drawer-close-btn" aria-label="关闭菜单" @click="mobileDrawerVisible = false">
+          <a-icon type="close" />
+        </button>
+      </div>
+
+      <div class="sider-menu-scroll drawer-menu-scroll">
+        <a-menu
+          theme="light"
+          mode="inline"
+          :selectedKeys="selectedKeys"
+          @click="handleMenuClick"
+          class="ios-menu"
+        >
+          <a-menu-item-group key="mg-workspace" title="工作空间">
+            <a-menu-item key="/user/dashboard">
+              <a-icon type="dashboard" />
+              <span>仪表盘</span>
+            </a-menu-item>
+            <a-menu-item key="/user/chat">
+              <a-icon type="message" />
+              <span>AI 对话</span>
+            </a-menu-item>
+            <a-menu-item key="/user/media-workbench">
+              <a-icon type="picture" />
+              <span>媒体工作台</span>
+            </a-menu-item>
+            <a-menu-item key="/user/m-chat">
+              <a-icon type="mobile" />
+              <span>手机端对话</span>
+            </a-menu-item>
+          </a-menu-item-group>
+
+          <a-menu-item-group key="mg-dev" title="开发接入">
+            <a-menu-item key="/user/api-keys">
+              <a-icon type="key" />
+              <span id="tour-menu-api-keys">API 密钥</span>
+            </a-menu-item>
+            <a-menu-item key="/user/models">
+              <a-icon type="appstore" />
+              <span>模型列表</span>
+            </a-menu-item>
+            <a-menu-item key="/user/quickstart">
+              <a-icon type="rocket" />
+              <span id="tour-menu-quickstart">快速开始</span>
+            </a-menu-item>
+          </a-menu-item-group>
+
+          <a-menu-item-group key="mg-finance" title="账单与资产">
+            <a-menu-item key="/user/balance">
+              <a-icon type="file-text" />
+              <span>账单记录</span>
+            </a-menu-item>
+            <a-menu-item v-if="showRechargeMenu" key="/user/recharge">
+              <a-icon type="wallet" />
+              <span>在线充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/redemption">
+              <a-icon type="gift" />
+              <span>兑换码充值</span>
+            </a-menu-item>
+            <a-menu-item key="/user/asset-source">
+              <a-icon type="profile" />
+              <span>资产来源</span>
+            </a-menu-item>
+            <a-menu-item key="/user/stats">
+              <a-icon type="pie-chart" />
+              <span>用量统计</span>
+            </a-menu-item>
+            <a-menu-item key="/user/ranking">
+              <a-icon type="trophy" />
+              <span>使用排行</span>
+            </a-menu-item>
+            <a-menu-item key="/user/promotion">
+              <a-icon type="share-alt" />
+              <span>推广链接</span>
+            </a-menu-item>
+          </a-menu-item-group>
+        </a-menu>
+      </div>
+
+      <div class="sider-footer">
+        <div class="sider-user-card" @click="goProfileFromDrawer">
+          <a-avatar size="small" icon="user" class="ios-avatar" />
+          <div class="sider-user-meta">
+            <div class="sider-username">{{ username }}</div>
+            <div class="sider-user-sub">个人信息与安全</div>
+          </div>
+          <a-icon type="right" class="sider-arrow" />
+        </div>
+      </div>
+    </a-drawer>
+
+    <!-- 主内容区域 -->
+    <a-layout class="main-layout" :style="{ marginLeft: mainLayoutMarginLeft }">
+      <!-- 顶部毛玻璃导航栏（3 处真毛玻璃壳层之一） -->
+      <a-layout-header class="ios-header">
+        <div class="header-left">
+          <button
+            type="button"
+            class="header-trigger-btn"
+            :aria-label="isMobile ? '打开导航菜单' : (collapsed ? '展开侧边栏' : '收起侧边栏')"
+            @click="handleToggleNav"
+          >
+            <a-icon :type="isMobile ? 'menu' : (collapsed ? 'menu-unfold' : 'menu-fold')" />
+          </button>
+          <span class="header-page-title">{{ currentPageTitle }}</span>
+        </div>
+
         <div class="header-right">
-          <a-badge :count="announcementCount" :offset="[-2, 6]">
+          <a-badge :count="announcementCount" :offset="[-2, 5]">
             <a-tooltip title="平台公告">
               <button class="header-icon-btn" type="button" @click="openAnnouncementDrawer">
                 <a-icon type="notification" />
               </button>
             </a-tooltip>
           </a-badge>
+
           <a-dropdown>
             <span class="user-dropdown">
-              <a-avatar size="small" icon="user" style="margin-right: 8px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);" />
-              <span>{{ username }}</span>
+              <a-avatar size="small" icon="user" class="ios-avatar" />
+              <span class="header-username">{{ username }}</span>
             </span>
             <a-menu slot="overlay" @click="handleUserMenuClick">
               <a-menu-item key="profile">
@@ -135,16 +324,74 @@
         </div>
       </a-layout-header>
 
-      <!-- Content - scrollable -->
-      <a-layout-content class="user-content" :class="{ 'user-content--fullscreen': isFullscreen }">
+      <!-- 滚动内容区 -->
+      <a-layout-content
+        class="user-content"
+        :class="{
+          'user-content--fullscreen': isFullscreen,
+          'user-content--has-dock': isMobile && !isFullscreen
+        }"
+      >
         <router-view />
       </a-layout-content>
+
+      <!-- 手机端：iOS 悬浮毛玻璃 5-Tab 底部导航栏（3 处真毛玻璃壳层之一） -->
+      <div v-if="isMobile && !isFullscreen" class="mobile-dock-wrap">
+        <nav class="mobile-glass-dock" aria-label="快捷导航">
+          <button
+            type="button"
+            class="dock-tab"
+            :class="{ active: isRouteActive('/user/dashboard') }"
+            @click="handleMenuClick({ key: '/user/dashboard' })"
+          >
+            <a-icon type="dashboard" />
+            <span>概览</span>
+          </button>
+          <button
+            type="button"
+            class="dock-tab"
+            :class="{ active: isRouteActive('/user/api-keys') }"
+            @click="handleMenuClick({ key: '/user/api-keys' })"
+          >
+            <a-icon type="key" />
+            <span>密钥</span>
+          </button>
+          <button
+            type="button"
+            class="dock-tab"
+            :class="{ active: isRouteActive('/user/balance') }"
+            @click="handleMenuClick({ key: '/user/balance' })"
+          >
+            <a-icon type="file-text" />
+            <span>账单</span>
+          </button>
+          <button
+            type="button"
+            class="dock-tab"
+            :class="{ active: isRouteActive('/user/models') }"
+            @click="handleMenuClick({ key: '/user/models' })"
+          >
+            <a-icon type="appstore" />
+            <span>模型</span>
+          </button>
+          <button
+            type="button"
+            class="dock-tab"
+            :class="{ active: mobileDrawerVisible }"
+            @click="mobileDrawerVisible = true"
+          >
+            <a-icon type="ellipsis" />
+            <span>更多</span>
+          </button>
+        </nav>
+      </div>
     </a-layout>
 
+    <!-- 平台公告抽屉（响应式宽度，手机端不越界） -->
     <a-drawer
       title="平台公告"
       placement="right"
-      width="420"
+      :width="isMobile ? '100%' : 420"
       :visible="announcementDrawerVisible"
       @close="announcementDrawerVisible = false"
     >
@@ -168,7 +415,7 @@
       </a-spin>
     </a-drawer>
 
-    <UserOnboardingTour @expand-sidebar="collapsed = false" />
+    <UserOnboardingTour @expand-sidebar="handleExpandSidebar" />
   </a-layout>
 </template>
 
@@ -187,6 +434,8 @@ export default {
   data() {
     return {
       collapsed: false,
+      isMobile: false,
+      mobileDrawerVisible: false,
       siteConfig: {},
       announcementDrawerVisible: false,
       announcementLoading: false,
@@ -212,22 +461,62 @@ export default {
     },
     isFullscreen() {
       return this.$route.meta && this.$route.meta.fullscreen === true
+    },
+    currentPageTitle() {
+      return (this.$route.meta && this.$route.meta.title) || this.siteName
+    },
+    mainLayoutMarginLeft() {
+      if (this.isMobile) return '0'
+      return this.collapsed ? '76px' : '236px'
+    }
+  },
+  watch: {
+    '$route.path'() {
+      if (this.isMobile) {
+        this.mobileDrawerVisible = false
+      }
     }
   },
   mounted() {
-    this.syncMobileCollapsed()
-    window.addEventListener('resize', this.syncMobileCollapsed)
+    this.syncViewport()
+    window.addEventListener('resize', this.syncViewport)
     this.fetchSiteConfig()
     this.fetchAnnouncements()
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.syncMobileCollapsed)
+    window.removeEventListener('resize', this.syncViewport)
   },
   methods: {
-    syncMobileCollapsed() {
-      if (isOnboardingActive()) return
-      if (window.innerWidth <= 768) {
+    syncViewport() {
+      const mobile = window.innerWidth <= 768
+      this.isMobile = mobile
+      if (!mobile) {
+        this.mobileDrawerVisible = false
+      } else if (!isOnboardingActive()) {
         this.collapsed = true
+      }
+    },
+    handleToggleNav() {
+      if (this.isMobile) {
+        this.mobileDrawerVisible = !this.mobileDrawerVisible
+      } else {
+        this.collapsed = !this.collapsed
+      }
+    },
+    handleExpandSidebar() {
+      if (this.isMobile) {
+        this.mobileDrawerVisible = true
+      } else {
+        this.collapsed = false
+      }
+    },
+    isRouteActive(path) {
+      return this.$route.path === path
+    },
+    goProfileFromDrawer() {
+      this.mobileDrawerVisible = false
+      if (this.$route.path !== '/user/profile') {
+        this.$router.push('/user/profile')
       }
     },
     async fetchSiteConfig() {
@@ -254,6 +543,9 @@ export default {
       this.fetchAnnouncements()
     },
     handleMenuClick({ key }) {
+      if (this.isMobile) {
+        this.mobileDrawerVisible = false
+      }
       if (this.$route.path !== key) {
         this.$router.push(key)
       }
@@ -277,31 +569,41 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.fixed-layout {
+.ios-layout {
   height: 100vh;
   overflow: hidden;
 }
 
+@supports (height: 100dvh) {
+  .ios-layout,
+  .ios-sider,
+  .main-layout {
+    height: 100dvh;
+  }
+}
+
 /* =============================================
-   侧栏主体
+   桌面端：iOS 浅色毛玻璃侧栏（3 处真毛玻璃壳层之一）
    ============================================= */
-.user-sider {
+.ios-sider {
   height: 100vh;
   position: fixed;
   left: 0;
   top: 0;
   bottom: 0;
-  z-index: 10;
+  z-index: 20;
   display: flex;
   flex-direction: column;
+  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.72)) !important;
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  border-right: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
+  box-shadow: var(--ios-specular-top, inset 0 1px 0 rgba(255, 255, 255, 0.95));
+  contain: layout style;
   transition: width 0.2s ease;
-  // 深色磨砂玻璃背景
-  background: linear-gradient(180deg, #0d0d1a 0%, #131328 40%, #0f1225 100%) !important;
-  border-right: 1px solid rgba(102, 126, 234, 0.08);
-  box-shadow: 1px 0 12px rgba(0, 0, 0, 0.22);
 }
 
-/deep/ .user-sider .ant-layout-sider-children {
+/deep/ .ios-sider .ant-layout-sider-children {
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -309,439 +611,479 @@ export default {
   overflow: hidden;
 }
 
-/* =============================================
-   Logo 区域
-   ============================================= */
-.logo {
-  height: 64px;
+.sider-brand,
+.drawer-brand-bar {
+  height: 58px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
-  padding: 0 20px;
-  position: relative;
+  gap: 10px;
   flex-shrink: 0;
-  gap: 12px;
-  overflow: hidden;
+  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.08));
 
-  // 底部渐变分割线
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 16px;
-    right: 16px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.25), rgba(118, 75, 162, 0.25), transparent);
-  }
-
-  &.logo-collapsed {
+  &.is-collapsed {
     justify-content: center;
     padding: 0;
   }
 }
 
-.logo-icon-wrap {
-  width: 36px;
-  height: 36px;
+.drawer-brand-bar {
+  justify-content: space-between;
+}
+
+.drawer-brand-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drawer-close-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.1));
+  color: var(--ios-label-secondary, #48484a);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.brand-icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #2b92ff 0%, #007aff 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  position: relative;
-  border: 1px solid rgba(102, 126, 234, 0.15);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  box-shadow: 0 3px 10px -3px rgba(0, 122, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
-.logo-img {
-  width: 24px;
-  height: 24px;
+.brand-img {
+  width: 22px;
+  height: 22px;
   object-fit: contain;
 }
 
-.logo-text {
+.brand-name {
   font-size: 15px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--ios-label-primary, #1c1c1e);
+  letter-spacing: -0.02em;
   white-space: nowrap;
-  letter-spacing: 0.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-// Logo 文字过渡动画
-.logo-text-fade-enter-active,
-.logo-text-fade-leave-active {
-  transition: opacity 0.2s, transform 0.2s;
-}
-.logo-text-fade-enter,
-.logo-text-fade-leave-to {
-  opacity: 0;
-  transform: translateX(-8px);
-}
-
-/* =============================================
-   菜单区域
-   ============================================= */
-.sider-menu-wrapper {
+/* 菜单滚动区 */
+.sider-menu-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 0;
+  padding: 8px 8px 14px;
   -webkit-overflow-scrolling: touch;
 
-  // 自定义滚动条
   &::-webkit-scrollbar {
-    width: 3px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
+    width: 4px;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(102, 126, 234, 0.2);
-    border-radius: 3px;
+    background: rgba(60, 60, 67, 0.16);
+    border-radius: 4px;
   }
 }
 
-/deep/ .ant-menu {
+/deep/ .ios-menu.ant-menu {
   background: transparent !important;
   border-right: none !important;
 
+  .ant-menu-item-group-title {
+    padding: 12px 12px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ios-label-quaternary, #8e8e93);
+    line-height: 1.3;
+  }
+
   .ant-menu-item {
-    position: relative;
-    height: 44px;
-    line-height: 44px;
-    margin: 2px 8px !important;
-    padding-left: 20px !important;
+    height: 38px;
+    line-height: 38px;
+    margin: 2px 0 !important;
+    padding: 0 12px !important;
     border-radius: 10px;
-    background: transparent !important;
-    color: rgba(255, 255, 255, 0.5);
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-    border: 1px solid transparent;
-    overflow: hidden;
+    color: var(--ios-label-secondary, #48484a);
+    font-size: 13.5px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &::after {
+      display: none !important;
+    }
 
     .anticon {
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.4);
-      transition: color 0.2s ease;
+      font-size: 15px;
+      color: var(--ios-label-tertiary, #6e6e73);
       margin-right: 10px;
+      transition: color 0.15s ease;
     }
 
-    span {
-      transition: color 0.25s ease;
-    }
-
-    // hover 状态
     &:hover {
-      background: rgba(102, 126, 234, 0.08) !important;
-      color: rgba(255, 255, 255, 0.85);
-      border-color: rgba(102, 126, 234, 0.1);
-
-      .anticon {
-        color: rgba(168, 184, 255, 0.8);
-      }
+      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.07)) !important;
+      color: var(--ios-label-primary, #1c1c1e);
     }
 
-    // 选中状态
     &.ant-menu-item-selected {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.1)) !important;
-      color: #fff !important;
-      border-color: rgba(102, 126, 234, 0.2);
-      box-shadow: 0 2px 12px rgba(102, 126, 234, 0.12);
-
-      // 左侧渐变指示条
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 8px;
-        bottom: 8px;
-        width: 3px;
-        border-radius: 0 3px 3px 0;
-        background: linear-gradient(180deg, #667eea, #764ba2);
-        box-shadow: 0 0 8px rgba(102, 126, 234, 0.5);
-      }
-
-      // 微光叠加
-      &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 60%;
-        background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.03));
-        pointer-events: none;
-      }
+      background: var(--ios-active-row, rgba(0, 122, 255, 0.11)) !important;
+      color: var(--ios-blue, #007aff) !important;
+      font-weight: 600;
 
       .anticon {
-        color: #a8b8ff;
+        color: var(--ios-blue, #007aff);
       }
     }
+  }
 
-    // active 按压反馈
-    &:active {
-      transform: scale(0.98);
+  &.ant-menu-inline-collapsed {
+    width: 100%;
+
+    .ant-menu-item {
+      justify-content: center;
+      padding: 0 !important;
+
+      .anticon {
+        margin-right: 0;
+        font-size: 17px;
+      }
     }
   }
 }
 
-/* =============================================
-   底部用户信息
-   ============================================= */
+/* 底部账号卡片 */
 .sider-footer {
   flex-shrink: 0;
-  padding: 0 12px 16px;
+  padding: 10px 12px 14px;
+  border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.08));
 }
 
-.sider-footer-divider {
-  height: 1px;
-  margin: 0 4px 12px;
-  background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2), transparent);
-}
-
-.sider-user-info {
+.sider-user-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(102, 126, 234, 0.08);
-    border-color: rgba(102, 126, 234, 0.12);
-
-    .sider-arrow {
-      color: rgba(255, 255, 255, 0.6);
-      transform: translateX(2px);
-    }
+    background: rgba(118, 118, 128, 0.14);
   }
 }
 
-.sider-avatar {
-  background: linear-gradient(135deg, #667eea, #764ba2) !important;
+.ios-avatar {
+  background: linear-gradient(180deg, #5ac8fa 0%, #007aff 100%) !important;
   flex-shrink: 0;
 }
 
-.sider-username {
+.sider-user-meta {
   flex: 1;
+  min-width: 0;
+}
+
+.sider-username {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.65);
+  font-weight: 600;
+  color: var(--ios-label-primary, #1c1c1e);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.3;
+}
+
+.sider-user-sub {
+  font-size: 11px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  line-height: 1.3;
 }
 
 .sider-arrow {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.25);
-  transition: color 0.2s ease, transform 0.2s ease;
+  font-size: 11px;
+  color: var(--ios-label-quaternary, #8e8e93);
 }
 
 /* =============================================
-   主布局区域
+   主区域 + 毛玻璃顶栏（3 处真毛玻璃壳层之一）
    ============================================= */
 .main-layout {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  min-width: 0;
+  transition: margin-left 0.2s ease;
 }
 
-.user-header {
-  padding: 0 24px;
+.ios-header {
+  height: 58px;
+  line-height: normal;
+  padding: 0 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-  z-index: 9;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  gap: 12px;
+  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.72)) !important;
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
+  z-index: 15;
   flex-shrink: 0;
+  contain: layout style;
+}
 
-  .header-left {
-    .trigger {
-      font-size: 18px;
-      cursor: pointer;
-      padding: 8px 12px;
-      border-radius: 8px;
-      transition: background-color 0.2s ease, color 0.2s ease;
-      color: rgba(0, 0, 0, 0.55);
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
 
-      &:hover {
-        color: #667eea;
-        background: rgba(102, 126, 234, 0.06);
-      }
-    }
-  }
+.header-trigger-btn {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  color: var(--ios-label-primary, #1c1c1e);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    .header-icon-btn {
-      width: 36px;
-      height: 36px;
-      border: 0;
-      border-radius: 8px;
-      background: rgba(102, 126, 234, 0.08);
-      color: #667eea;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background-color 0.2s ease, color 0.2s ease;
-
-      &:hover {
-        background: rgba(102, 126, 234, 0.16);
-      }
-    }
-
-    .user-dropdown {
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      height: 64px;
-      padding: 0 12px;
-      transition: background-color 0.2s ease, color 0.2s ease;
-      border-radius: 8px;
-      color: rgba(0, 0, 0, 0.65);
-
-      &:hover {
-        background: rgba(102, 126, 234, 0.06);
-        color: #667eea;
-      }
-    }
+  &:hover {
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    color: var(--ios-blue, #007aff);
   }
 }
 
+.header-page-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ios-label-primary, #1c1c1e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.header-icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  color: var(--ios-label-primary, #1c1c1e);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    color: var(--ios-blue, #007aff);
+  }
+}
+
+.user-dropdown {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px 0 5px;
+  border-radius: 999px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: rgba(118, 118, 128, 0.15);
+  }
+}
+
+/* 主滚动内容区 */
+.user-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 24px 32px;
+  background: transparent;
+  -webkit-overflow-scrolling: touch;
+
+  &--fullscreen {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  &--has-dock {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+/* =============================================
+   手机端：悬浮毛玻璃 5-Tab 底部导航栏（3 处真毛玻璃壳层之一）
+   ============================================= */
+.mobile-dock-wrap {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 40;
+  pointer-events: none;
+}
+
+.mobile-glass-dock {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 5px;
+  border-radius: 26px;
+  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.76));
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.9));
+  box-shadow: var(--ios-shadow-dock, 0 14px 36px -10px rgba(15, 23, 42, 0.18)), var(--ios-specular-top);
+  contain: layout style;
+}
+
+.dock-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ios-label-tertiary, #6e6e73);
+  padding: 6px 4px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  /deep/ .anticon {
+    font-size: 16px;
+  }
+
+  &.active {
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    color: var(--ios-blue, #007aff);
+    font-weight: 600;
+  }
+}
+
+/* 公告列表 */
 .announcement-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .announcement-item {
-  padding: 16px;
-  border: 1px solid #eef2f7;
-  border-radius: 8px;
-  background: #fff;
+  padding: 15px 16px;
+  border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
 }
 
 .announcement-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
 .announcement-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1f2937;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ios-label-primary, #1c1c1e);
   line-height: 1.4;
 }
 
 .announcement-content {
   white-space: pre-wrap;
-  color: #4b5563;
-  line-height: 1.7;
+  color: var(--ios-label-secondary, #48484a);
+  line-height: 1.65;
+  font-size: 13px;
   word-break: break-word;
 }
 
 .announcement-contact {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
-  color: #667eea;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--ios-blue, #007aff);
+  font-size: 13px;
   font-weight: 600;
 }
 
-.admin-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  background: transparent;
-}
-
-.user-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  background: transparent;
-
-  &--fullscreen {
-    padding: 0;
-    overflow: hidden;
-    background: transparent;
-  }
-}
-
 @media (max-width: 768px) {
-  .user-sider {
-    width: 64px !important;
-    min-width: 64px !important;
-    max-width: 64px !important;
-    flex: 0 0 64px !important;
+  .ios-header {
+    height: 54px;
+    padding: 0 12px;
   }
 
-  .main-layout {
-    margin-left: 64px !important;
-    min-width: 0;
-  }
-
-  .logo {
-    height: 56px;
-    justify-content: center;
-    padding: 0;
-  }
-
-  /deep/ .ant-menu .ant-menu-item {
-    margin: 2px 6px !important;
-    padding-left: 18px !important;
-  }
-
-  .sider-footer {
+  .header-username {
     display: none;
   }
 
-  .user-header {
-    height: 56px;
-    line-height: 56px;
-    padding: 0 10px;
-
-    .header-left .trigger {
-      padding: 8px;
-    }
-
-    .header-right {
-      gap: 6px;
-
-      .header-icon-btn {
-        width: 34px;
-        height: 34px;
-      }
-
-      .user-dropdown {
-        height: 56px;
-        padding: 0 6px;
-
-        span:not(.ant-avatar) {
-          display: none;
-        }
-      }
-    }
+  .user-dropdown {
+    padding: 0;
+    width: 34px;
+    justify-content: center;
+    background: transparent;
   }
 
   .user-content {
-    padding: 0;
+    padding: 14px 12px 24px;
+
+    &--fullscreen {
+      padding: 0;
+    }
+
+    &--has-dock {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
   }
 }
+</style>
 
+<style lang="less">
+.ios-mobile-nav-drawer .ant-drawer-content {
+  background: var(--ios-glass-chrome-strong, rgba(255, 255, 255, 0.86));
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+}
 </style>

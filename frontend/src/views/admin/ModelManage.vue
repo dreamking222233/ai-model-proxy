@@ -31,7 +31,7 @@
           :row-class-name="getModelRowClass"
           :custom-row="modelCustomRow"
           @change="handleModelTableChange"
-          :scroll="{ x: 1850 }"
+          :scroll="{ x: 2380 }"
         >
           <template slot="type" slot-scope="text">
             <a-tag>{{ text || '-' }}</a-tag>
@@ -140,7 +140,7 @@
               cancel-text="取消"
               @confirm="handleDeleteModel(record.id)"
             >
-              <a style="color: #f5222d;" @click.stop>删除</a>
+              <a class="danger-link" @click.stop>删除</a>
             </a-popconfirm>
           </template>
         </a-table>
@@ -291,7 +291,7 @@
               :pagination="false"
               row-key="id"
               size="small"
-              :scroll="{ x: 1050 }"
+              :scroll="{ x: 1400 }"
             >
               <template slot="enabled" slot-scope="text">
                 <a-tag :color="text ? 'green' : 'red'">
@@ -346,7 +346,7 @@
                   cancel-text="取消"
                   @confirm="handleDeleteMapping(record.id)"
                 >
-                  <a style="color: #f5222d;">删除</a>
+                  <a class="danger-link">删除</a>
                 </a-popconfirm>
               </template>
             </a-table>
@@ -421,9 +421,10 @@
 
       <!-- Tab 2: Channel Mappings (all) -->
       <a-tab-pane key="mappings" tab="渠道映射">
-        <p style="color: #999; margin-bottom: 16px;">
-          请在"统一模型"标签页中选择模型来管理其渠道映射。
-        </p>
+        <div class="tab-placeholder-tip">
+          <a-icon type="info-circle" class="tip-icon" />
+          <span>请在"统一模型"标签页中选择模型来管理其渠道映射。</span>
+        </div>
       </a-tab-pane>
 
       <!-- Tab 3: Override Rules -->
@@ -444,7 +445,7 @@
           :pagination="rulePagination"
           row-key="id"
           @change="handleRuleTableChange"
-          :scroll="{ x: 980 }"
+          :scroll="{ x: 1080 }"
         >
           <template slot="enabled" slot-scope="text">
             <a-tag :color="text ? 'green' : 'red'">
@@ -461,7 +462,7 @@
               cancel-text="取消"
               @confirm="handleDeleteRule(record.id)"
             >
-              <a style="color: #f5222d;">删除</a>
+              <a class="danger-link">删除</a>
             </a-popconfirm>
           </template>
         </a-table>
@@ -538,6 +539,7 @@
       :title="modelModalTitle"
       :visible="modelModalVisible"
       :confirm-loading="modelModalLoading"
+      :body-style="modalBodyStyle"
       @ok="handleModelModalOk"
       @cancel="modelModalVisible = false"
       :width="modalWidth(600)"
@@ -677,22 +679,22 @@
           <div class="resolution-config-tip">仅允许配置当前模型支持的分辨率；默认档位必须是已启用分辨率。</div>
         </a-form-item>
         <a-row v-if="modelForm.billing_type === 'token'" :gutter="16">
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="输入价格 (每百万 Token)">
               <a-input-number v-model="modelForm.input_price_per_million" :min="0" :step="0.001" style="width: 100%;" />
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="输出价格 (每百万 Token)">
               <a-input-number v-model="modelForm.output_price_per_million" :min="0" :step="0.001" style="width: 100%;" />
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="缓存创建价格 (每百万 Token)">
               <a-input-number v-model="modelForm.cache_creation_price_per_million" :min="0" :step="0.001" style="width: 100%;" />
             </a-form-item>
           </a-col>
-          <a-col :span="6">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="缓存读取价格 (每百万 Token)">
               <a-input-number
                 v-model="modelForm.cache_read_price_per_million"
@@ -720,13 +722,21 @@
       :visible="categoryModalVisible"
       :footer="null"
       :width="modalWidth(760)"
+      :body-style="modalBodyStyle"
       @cancel="categoryModalVisible = false"
     >
       <div class="category-toolbar">
         <span class="form-tip">类别编码用于价格规则匹配，创建后建议保持稳定。</span>
         <a-button type="primary" size="small" @click="handleAddCategory"><a-icon type="plus" />新增类别</a-button>
       </div>
-      <a-table :data-source="modelCategories" :loading="categoryLoading" row-key="id" :pagination="false" size="small">
+      <a-table
+        :data-source="modelCategories"
+        :loading="categoryLoading"
+        row-key="id"
+        :pagination="false"
+        size="small"
+        :scroll="{ x: 600 }"
+      >
         <a-table-column title="名称" data-index="name" />
         <a-table-column title="编码" data-index="code" />
         <a-table-column title="系列" data-index="model_series">
@@ -739,7 +749,7 @@
           <template slot-scope="text, record">
             <a @click="handleEditCategory(record)">编辑</a>
             <a-divider type="vertical" />
-            <a-popconfirm title="确定删除该类别吗？" @confirm="handleDeleteCategory(record.id)"><a style="color:#f5222d">删除</a></a-popconfirm>
+            <a-popconfirm title="确定删除该类别吗？" @confirm="handleDeleteCategory(record.id)"><a class="danger-link">删除</a></a-popconfirm>
           </template>
         </a-table-column>
       </a-table>
@@ -749,6 +759,8 @@
       :title="categoryEditId ? '编辑模型类别' : '新增模型类别'"
       :visible="categoryEditModalVisible"
       :confirm-loading="categoryModalLoading"
+      :width="modalWidth(520)"
+      :body-style="modalBodyStyle"
       @ok="handleCategoryModalOk"
       @cancel="categoryEditModalVisible = false"
     >
@@ -771,6 +783,7 @@
       title="添加渠道映射"
       :visible="mappingModalVisible"
       :confirm-loading="mappingModalLoading"
+      :body-style="modalBodyStyle"
       @ok="handleMappingModalOk"
       @cancel="mappingModalVisible = false"
       :width="modalWidth(500)"
@@ -846,6 +859,7 @@
       :title="ruleModalTitle"
       :visible="ruleModalVisible"
       :confirm-loading="ruleModalLoading"
+      :body-style="modalBodyStyle"
       @ok="handleRuleModalOk"
       @cancel="ruleModalVisible = false"
       :width="modalWidth(600)"
@@ -960,25 +974,25 @@ export default {
         showTotal: total => `共 ${total} 条`
       },
       modelColumns: [
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
-        { title: '模型名称', dataIndex: 'model_name', key: 'model_name' },
-        { title: '显示名称', dataIndex: 'display_name', key: 'display_name' },
-        { title: '类型', dataIndex: 'model_type', key: 'model_type', width: 100, scopedSlots: { customRender: 'type' } },
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 68 },
+        { title: '模型名称', dataIndex: 'model_name', key: 'model_name', width: 210 },
+        { title: '显示名称', dataIndex: 'display_name', key: 'display_name', width: 190 },
+        { title: '类型', dataIndex: 'model_type', key: 'model_type', width: 90, scopedSlots: { customRender: 'type' } },
         { title: '系列', dataIndex: 'model_series', key: 'model_series', width: 100, scopedSlots: { customRender: 'series' } },
-        { title: '类别', dataIndex: 'model_category', key: 'model_category', width: 130, scopedSlots: { customRender: 'category' } },
+        { title: '类别', dataIndex: 'model_category', key: 'model_category', width: 120, scopedSlots: { customRender: 'category' } },
         { title: '协议', dataIndex: 'protocol_type', key: 'protocol_type', width: 100 },
-        { title: '计费类型', dataIndex: 'billing_type', key: 'billingType', width: 140, scopedSlots: { customRender: 'billingType' } },
+        { title: '计费类型', dataIndex: 'billing_type', key: 'billingType', width: 145, scopedSlots: { customRender: 'billingType' } },
         { title: '长上下文', dataIndex: 'long_context_billing_enabled', key: 'longContextBilling', width: 110, scopedSlots: { customRender: 'longContextBilling' } },
-        { title: '安全监控', dataIndex: 'security_monitor_enabled', key: 'securityMonitor', width: 110, scopedSlots: { customRender: 'securityMonitor' } },
-        { title: '尺寸能力', dataIndex: 'image_size_capabilities', key: 'imageSizeCapabilities', width: 180, scopedSlots: { customRender: 'imageSizeCapabilities' } },
-        { title: '编辑图', dataIndex: 'supports_image_edit', key: 'supportsImageEdit', width: 90, scopedSlots: { customRender: 'supportsImageEdit' } },
+        { title: '安全监控', dataIndex: 'security_monitor_enabled', key: 'securityMonitor', width: 100, scopedSlots: { customRender: 'securityMonitor' } },
+        { title: '尺寸能力', dataIndex: 'image_size_capabilities', key: 'imageSizeCapabilities', width: 224, scopedSlots: { customRender: 'imageSizeCapabilities' } },
+        { title: '编辑图', dataIndex: 'supports_image_edit', key: 'supportsImageEdit', width: 105, scopedSlots: { customRender: 'supportsImageEdit' } },
         { title: '输入价格', dataIndex: 'input_price_per_million', key: 'inputPrice', width: 100, scopedSlots: { customRender: 'inputPrice' } },
-        { title: '输出价格', dataIndex: 'output_price_per_million', key: 'outputPrice', width: 110, scopedSlots: { customRender: 'outputPrice' } },
-        { title: '缓存读取价', dataIndex: 'cache_read_price_per_million', key: 'cacheReadPrice', width: 155, scopedSlots: { customRender: 'cacheReadPrice' } },
-        { title: '缓存创建价', dataIndex: 'cache_creation_price_per_million', key: 'cacheCreationPrice', width: 120, scopedSlots: { customRender: 'cacheCreationPrice' } },
-        { title: '单次价格', dataIndex: 'request_price', key: 'requestPrice', width: 110, scopedSlots: { customRender: 'requestPrice' } },
+        { title: '输出价格', dataIndex: 'output_price_per_million', key: 'outputPrice', width: 100, scopedSlots: { customRender: 'outputPrice' } },
+        { title: '缓存读取价', dataIndex: 'cache_read_price_per_million', key: 'cacheReadPrice', width: 165, scopedSlots: { customRender: 'cacheReadPrice' } },
+        { title: '缓存创建价', dataIndex: 'cache_creation_price_per_million', key: 'cacheCreationPrice', width: 115, scopedSlots: { customRender: 'cacheCreationPrice' } },
+        { title: '单次价格', dataIndex: 'request_price', key: 'requestPrice', width: 100, scopedSlots: { customRender: 'requestPrice' } },
         { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 90, scopedSlots: { customRender: 'enabled' } },
-        { title: '操作', key: 'action', width: 140, scopedSlots: { customRender: 'action' } }
+        { title: '操作', key: 'action', width: 130, scopedSlots: { customRender: 'action' } }
       ],
       selectedModel: null,
 
@@ -1016,15 +1030,15 @@ export default {
       mappingLoading: false,
       mappingList: [],
       mappingColumns: [
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 68 },
         { title: '分组', dataIndex: 'group_name', key: 'group_name', width: 130, scopedSlots: { customRender: 'groupName' } },
-        { title: '渠道名称', dataIndex: 'channel_name', key: 'channel_name' },
-        { title: '渠道类型', dataIndex: 'channel_provider_variant', key: 'channelVariant', width: 170, scopedSlots: { customRender: 'channelVariant' } },
-        { title: '分辨率能力', dataIndex: 'supported_image_sizes', key: 'supportedImageSizes', width: 180, scopedSlots: { customRender: 'supportedImageSizes' } },
-        { title: '编辑图', dataIndex: 'supports_image_edit', key: 'supportsImageEdit', width: 90, scopedSlots: { customRender: 'supportsImageEdit' } },
-        { title: '实际模型名', dataIndex: 'actual_model_name', key: 'actual_model_name' },
-        { title: '默认推理强度', dataIndex: 'default_reasoning_effort', key: 'default_reasoning_effort', width: 130, scopedSlots: { customRender: 'defaultReasoningEffort' } },
-        { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 90, scopedSlots: { customRender: 'enabled' } },
+        { title: '渠道名称', dataIndex: 'channel_name', key: 'channel_name', width: 190 },
+        { title: '渠道类型', dataIndex: 'channel_provider_variant', key: 'channelVariant', width: 150, scopedSlots: { customRender: 'channelVariant' } },
+        { title: '分辨率能力', dataIndex: 'supported_image_sizes', key: 'supportedImageSizes', width: 220, scopedSlots: { customRender: 'supportedImageSizes' } },
+        { title: '编辑图', dataIndex: 'supports_image_edit', key: 'supportsImageEdit', width: 110, scopedSlots: { customRender: 'supportsImageEdit' } },
+        { title: '实际模型名', dataIndex: 'actual_model_name', key: 'actual_model_name', width: 210 },
+        { title: '默认推理强度', dataIndex: 'default_reasoning_effort', key: 'default_reasoning_effort', width: 125, scopedSlots: { customRender: 'defaultReasoningEffort' } },
+        { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 92, scopedSlots: { customRender: 'enabled' } },
         { title: '操作', key: 'action', width: 100, scopedSlots: { customRender: 'action' } }
       ],
       mappingModalVisible: false,
@@ -1056,13 +1070,13 @@ export default {
         showTotal: total => `共 ${total} 条`
       },
       ruleColumns: [
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
-        { title: '名称', dataIndex: 'name', key: 'name' },
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 68 },
+        { title: '名称', dataIndex: 'name', key: 'name', width: 180 },
         { title: '规则类型', dataIndex: 'rule_type', key: 'rule_type', width: 100 },
-        { title: '源模式', dataIndex: 'source_pattern', key: 'source_pattern' },
-        { title: '目标模型', dataIndex: 'target_model_name', key: 'target_model_name' },
+        { title: '源模式', dataIndex: 'source_pattern', key: 'source_pattern', width: 200 },
+        { title: '目标模型', dataIndex: 'target_model_name', key: 'target_model_name', width: 200 },
         { title: '优先级', dataIndex: 'priority', key: 'priority', width: 80 },
-        { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 90, scopedSlots: { customRender: 'enabled' } },
+        { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 92, scopedSlots: { customRender: 'enabled' } },
         { title: '操作', key: 'action', width: 140, scopedSlots: { customRender: 'action' } }
       ],
       ruleModalVisible: false,
@@ -1082,6 +1096,13 @@ export default {
   computed: {
     modelModalTitle() {
       return this.isModelEdit ? '编辑模型' : '添加模型'
+    },
+    modalBodyStyle() {
+      return {
+        maxHeight: this.isMobile ? 'calc(100vh - 160px)' : '70vh',
+        overflowY: 'auto',
+        WebkitOverflowScrolling: 'touch'
+      }
     },
     ruleModalTitle() {
       return this.isRuleEdit ? '编辑覆盖规则' : '添加覆盖规则'
@@ -1896,130 +1917,151 @@ export default {
 
 <style lang="less" scoped>
 .model-manage-page {
+  padding: 0;
+
   .table-toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     margin-bottom: 16px;
-    padding: 16px;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 14px 16px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
     .toolbar-search {
       width: 300px;
+      max-width: 100%;
+      margin-right: auto;
+    }
+  }
+
+  .tab-placeholder-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 18px;
+    color: var(--ios-label-secondary, #48484a);
+    font-size: 13.5px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 16px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+
+    .tip-icon {
+      color: var(--ios-blue, #007aff);
+      font-size: 16px;
+      flex-shrink: 0;
     }
   }
 
   .mapping-section {
-    margin-top: 24px;
+    margin-top: 16px;
 
     /deep/ .ant-card {
-      border-radius: 12px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-    }
-  }
-
-  .resolution-config-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .resolution-config-row {
-    display: grid;
-    grid-template-columns: minmax(120px, 1fr) auto 120px auto;
-    gap: 12px;
-    align-items: center;
-    padding: 12px;
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
-    border-radius: 10px;
-  }
-
-  .resolution-config-label {
-    .resolution-title {
-      font-weight: 600;
-      color: #262626;
+      border-radius: 18px;
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
     }
 
-    .resolution-hint {
-      margin-top: 2px;
-      font-size: 12px;
-      color: #8c8c8c;
+    /deep/ .ant-table-wrapper {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
     }
-  }
-
-  .resolution-config-tip {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #8c8c8c;
-  }
-
-  .form-tip {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #8c8c8c;
-    line-height: 1.5;
   }
 
   .capability-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-  }
+    gap: 4px;
+    align-items: center;
 
-  .mapping-hint {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #8c8c8c;
-    line-height: 1.6;
+    /deep/ .ant-tag {
+      margin-right: 0;
+      font-size: 11.5px;
+      padding: 0 7px;
+      line-height: 20px;
+    }
   }
 
   .muted-text {
-    color: #8c8c8c;
+    color: var(--ios-label-quaternary, #8e8e93);
   }
 
   /deep/ .ant-tabs {
     .ant-tabs-bar {
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      margin-bottom: 16px;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
     }
 
     .ant-tabs-tab {
-      border-radius: 6px 6px 0 0;
-      transition: all 0.3s;
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 500;
+      transition: color 0.16s ease, background-color 0.16s ease;
+
+      &:hover {
+        color: var(--ios-blue, #007aff);
+      }
 
       &-active {
-        background: rgba(102, 126, 234, 0.08);
-        color: #667eea;
-
-        .ant-tabs-tab-inner {
-          font-weight: 600;
-        }
+        color: var(--ios-blue, #007aff);
+        font-weight: 600;
       }
+    }
+
+    .ant-tabs-ink-bar {
+      background: var(--ios-blue, #007aff);
     }
   }
 
+  /deep/ .ant-table-wrapper {
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    overflow: hidden;
+  }
+
   /deep/ .ant-table {
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    background: transparent;
+
+    .ant-table-thead > tr > th {
+      background: rgba(242, 245, 250, 0.72);
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 600;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
 
     .ant-table-tbody > tr {
-      transition: background-color 0.3s;
+      cursor: pointer;
 
-      &.selected-row {
-        background-color: rgba(102, 126, 234, 0.08) !important;
+      > td {
+        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+        transition: background-color 0.14s ease;
       }
 
-      &:hover {
-        background-color: rgba(102, 126, 234, 0.04) !important;
+      &.selected-row > td {
+        background-color: var(--ios-active-row, rgba(0, 122, 255, 0.10)) !important;
+      }
+
+      &:hover > td {
+        background-color: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
       }
     }
 
     .ant-tag {
-      border-radius: 4px;
+      border-radius: 999px;
     }
+  }
+
+  /deep/ .ant-pagination {
+    margin: 14px 16px;
   }
 
   .mobile-card-list {
@@ -2040,7 +2082,7 @@ export default {
       .ant-tabs-tab {
         flex: 1;
         margin-right: 0;
-        padding: 12px 8px;
+        padding: 10px 8px;
         text-align: center;
       }
     }
@@ -2050,7 +2092,8 @@ export default {
       flex-direction: column;
       gap: 10px;
       padding: 14px;
-      border-radius: 8px;
+      border-radius: 16px;
+      margin-bottom: 14px;
 
       > span:empty {
         display: none;
@@ -2058,6 +2101,7 @@ export default {
 
       .toolbar-search {
         width: 100%;
+        margin-right: 0;
       }
 
       /deep/ .ant-btn {
@@ -2078,16 +2122,16 @@ export default {
     .mobile-model-card,
     .mobile-mapping-card,
     .mobile-rule-card {
-      background: #fff;
-      border: 1px solid #edf0f5;
-      border-radius: 8px;
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      border-radius: 16px;
       padding: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
     }
 
     .mobile-model-card.selected {
-      border-color: #667eea;
-      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.12);
+      border-color: var(--ios-blue, #007aff);
+      box-shadow: 0 0 0 2px var(--ios-blue-tint, rgba(0, 122, 255, 0.11)), var(--ios-shadow-card);
     }
 
     .mobile-card-header {
@@ -2103,7 +2147,7 @@ export default {
     }
 
     .mobile-model-name {
-      color: #1f2937;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 15px;
       font-weight: 600;
       line-height: 1.35;
@@ -2112,7 +2156,7 @@ export default {
 
     .mobile-model-display {
       margin-top: 3px;
-      color: #64748b;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
       line-height: 1.4;
       overflow-wrap: anywhere;
@@ -2138,7 +2182,7 @@ export default {
       gap: 10px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
     }
 
     .mobile-field {
@@ -2146,12 +2190,14 @@ export default {
       flex-direction: column;
       gap: 4px;
       min-width: 0;
-      color: #262626;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
 
     .mobile-field-label {
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
     }
 
@@ -2161,11 +2207,12 @@ export default {
 
     .mobile-action-row {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 
       /deep/ .ant-btn {
         min-width: 84px;
@@ -2180,14 +2227,18 @@ export default {
 
     .mobile-empty {
       padding: 36px 12px;
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       text-align: center;
-      background: #fafafa;
-      border-radius: 8px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 12px;
     }
 
     .mapping-section {
-      margin-top: 16px;
+      margin-top: 14px;
+
+      /deep/ .ant-card {
+        border-radius: 16px;
+      }
 
       /deep/ .ant-card-head {
         padding: 0 14px;
@@ -2199,32 +2250,12 @@ export default {
       }
 
       /deep/ .ant-card-extra {
-        padding: 10px 0;
+        padding: 8px 0;
       }
 
       /deep/ .ant-card-body {
         padding: 14px;
       }
-    }
-
-    .resolution-config-row {
-      grid-template-columns: 1fr;
-      gap: 10px;
-
-      /deep/ .ant-input-number {
-        width: 100% !important;
-      }
-    }
-
-    /deep/ .ant-modal {
-      max-width: calc(100vw - 24px);
-      margin: 12px auto;
-    }
-
-    /deep/ .ant-modal-body {
-      padding: 16px;
-      max-height: calc(100vh - 180px);
-      overflow-y: auto;
     }
   }
 
@@ -2243,7 +2274,84 @@ export default {
   }
 }
 
-/deep/ .selected-row {
-  background-color: rgba(102, 126, 234, 0.08) !important;
+/* 置顶于 scoped 根级以兼容 AntD Modal 挂载至 body 后的样式生效 */
+.danger-link {
+  color: var(--ios-red, #d70015);
+}
+
+.category-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+
+  .form-tip {
+    margin-top: 0;
+  }
+}
+
+.resolution-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resolution-config-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) auto 120px auto;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 12px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+  border-radius: 12px;
+}
+
+.resolution-config-label {
+  min-width: 0;
+
+  .resolution-title {
+    font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
+  }
+
+  .resolution-hint {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--ios-label-tertiary, #6e6e73);
+  }
+}
+
+.resolution-config-tip {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ios-label-tertiary, #6e6e73);
+}
+
+.form-tip {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  line-height: 1.5;
+}
+
+.mapping-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  line-height: 1.55;
+}
+
+@media (max-width: 768px) {
+  .resolution-config-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+
+    /deep/ .ant-input-number {
+      width: 100% !important;
+    }
+  }
 }
 </style>

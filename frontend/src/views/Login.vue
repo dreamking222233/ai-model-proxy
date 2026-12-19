@@ -1,36 +1,33 @@
 <template>
   <div class="auth-page">
-    <!-- 粒子动画背景 -->
-    <canvas ref="particleCanvas" class="particle-canvas"></canvas>
-
-    <!-- 流动光晕背景 -->
-    <div class="bg-layer">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
-      <div class="orb orb-4"></div>
-      <div class="grid-overlay"></div>
+    <!-- 静态浅色环境光背景（零动画开销） -->
+    <div class="bg-layer" aria-hidden="true">
+      <div class="ambient-glow glow-blue"></div>
+      <div class="ambient-glow glow-indigo"></div>
+      <div class="ambient-glow glow-cyan"></div>
     </div>
 
-    <!-- 主容器：左右分栏 -->
+    <!-- 主容器：左右分栏毛玻璃卡片 -->
     <div class="auth-container">
       <!-- 左侧品牌区 -->
       <div class="brand-panel">
         <div class="brand-content">
-          <div class="brand-logo">
-            <div class="logo-ring">
-              <div class="logo-inner">
+          <div class="brand-header">
+            <div class="brand-logo">
+              <div class="logo-badge">
                 <a-icon type="thunderbolt" />
               </div>
             </div>
+            <div class="brand-heading">
+              <h1 class="brand-title">{{ siteConfig.site_name || 'AI 模型中转平台' }}</h1>
+              <p class="brand-subtitle">{{ siteConfig.site_subtitle || '一站式 AI 模型调用服务，让智能触手可及' }}</p>
+            </div>
           </div>
-          <h1 class="brand-title">{{ siteConfig.site_name || 'AI 模型中转平台' }}</h1>
-          <p class="brand-subtitle">{{ siteConfig.site_subtitle || '一站式 AI 模型调用服务，让智能触手可及' }}</p>
 
           <!-- 特性列表 -->
           <div class="features">
             <div class="feature-item" v-for="(feat, idx) in features" :key="idx">
-              <div class="feature-icon">
+              <div class="feature-icon" :class="`tone-${idx}`">
                 <a-icon :type="feat.icon" />
               </div>
               <div class="feature-text">
@@ -41,7 +38,7 @@
           </div>
         </div>
 
-        <!-- 底部装饰 -->
+        <!-- 底部版权 -->
         <div class="brand-footer">
           <span>© 2026 {{ siteConfig.site_name || '小乐AI' }}</span>
         </div>
@@ -50,9 +47,10 @@
       <!-- 右侧表单区 -->
       <div class="form-panel">
         <div class="form-wrapper">
-          <!-- 切换标签 -->
-          <div class="auth-tabs">
+          <!-- iOS 分段切换标签 -->
+          <div class="auth-tabs" :class="{ 'is-single': isAgentLogin }">
             <button
+              type="button"
               class="tab-btn"
               :class="{ active: mode === 'login' }"
               @click="switchMode('login')"
@@ -61,13 +59,14 @@
             </button>
             <button
               v-if="!isAgentLogin"
+              type="button"
               class="tab-btn"
               :class="{ active: mode === 'register' }"
               @click="switchMode('register')"
             >
               注册
             </button>
-            <div class="tab-indicator" :class="{ 'at-register': mode === 'register' }"></div>
+            <div class="tab-indicator" :class="{ 'at-register': mode === 'register', 'is-single': isAgentLogin }"></div>
           </div>
 
           <!-- 欢迎文字 -->
@@ -88,10 +87,12 @@
               class="auth-form"
             >
               <div class="input-group" :class="{ focused: focusedField === 'l-username', filled: loginValues.username }">
-                <label>用户名</label>
+                <label class="field-label">用户名</label>
                 <a-form-item>
                   <a-input
                     v-decorator="['username', { rules: [{ required: true, message: '请输入用户名' }] }]"
+                    placeholder="请输入用户名"
+                    autocomplete="username"
                     @focus="focusedField = 'l-username'"
                     @blur="handleBlur('l-username', 'login', 'username')"
                     @change="e => loginValues.username = e.target.value"
@@ -103,10 +104,12 @@
               </div>
 
               <div class="input-group" :class="{ focused: focusedField === 'l-password', filled: loginValues.password }">
-                <label>密码</label>
+                <label class="field-label">密码</label>
                 <a-form-item>
                   <a-input-password
                     v-decorator="['password', { rules: [{ required: true, message: '请输入密码' }] }]"
+                    placeholder="请输入登录密码"
+                    autocomplete="current-password"
                     @focus="focusedField = 'l-password'"
                     @blur="handleBlur('l-password', 'login', 'password')"
                     @change="e => loginValues.password = e.target.value"
@@ -115,6 +118,10 @@
                     <a-icon slot="prefix" type="lock" class="input-icon" />
                   </a-input-password>
                 </a-form-item>
+              </div>
+
+              <div v-if="!isAgentLogin" class="login-actions">
+                <a @click.prevent="openForgotPassword">忘记密码？</a>
               </div>
 
               <a-form-item>
@@ -134,10 +141,6 @@
                 </a-button>
               </a-form-item>
 
-              <div v-if="!isAgentLogin" class="login-actions">
-                <a @click.prevent="openForgotPassword">忘记密码？</a>
-              </div>
-
               <div v-if="!isAgentLogin" class="form-footer">
                 <span>还没有账户？</span>
                 <a @click.prevent="switchMode('register')">立即注册</a>
@@ -153,10 +156,12 @@
               class="auth-form"
             >
               <div class="input-group" :class="{ focused: focusedField === 'r-username', filled: registerValues.username }">
-                <label>用户名</label>
+                <label class="field-label">用户名</label>
                 <a-form-item>
                   <a-input
                     v-decorator="['username', { rules: [{ required: true, message: '请输入用户名' }, { min: 3, max: 20, message: '用户名长度为 3-20 个字符' }] }]"
+                    placeholder="3-20 个字符"
+                    autocomplete="username"
                     @focus="focusedField = 'r-username'"
                     @blur="handleBlur('r-username', 'register', 'username')"
                     @change="e => registerValues.username = e.target.value"
@@ -168,10 +173,12 @@
               </div>
 
               <div class="input-group" :class="{ focused: focusedField === 'r-email', filled: registerValues.email }">
-                <label>邮箱</label>
+                <label class="field-label">邮箱</label>
                 <a-form-item>
                   <a-input
                     v-decorator="['email', { rules: [{ required: true, message: '请输入邮箱' }, { type: 'email', message: '请输入有效的邮箱地址' }] }]"
+                    placeholder="请输入常用邮箱"
+                    autocomplete="email"
                     @focus="focusedField = 'r-email'"
                     @blur="handleBlur('r-email', 'register', 'email')"
                     @change="e => registerValues.email = e.target.value"
@@ -183,10 +190,11 @@
               </div>
 
               <div v-if="emailVerificationRequired" class="input-group code-group" :class="{ focused: focusedField === 'r-emailCode', filled: registerValues.emailCode }">
-                <label>邮箱验证码</label>
+                <label class="field-label">邮箱验证码</label>
                 <a-form-item>
                   <a-input
                     v-decorator="['email_code', { rules: emailCodeRules }]"
+                    placeholder="请输入邮箱验证码"
                     @focus="focusedField = 'r-emailCode'"
                     @blur="handleBlur('r-emailCode', 'register', 'emailCode')"
                     @change="e => registerValues.emailCode = e.target.value"
@@ -201,17 +209,19 @@
                       :loading="sendingEmailCode"
                       @click.stop.prevent="sendRegisterEmailCode"
                     >
-                      {{ emailCodeCountdown > 0 ? emailCodeCountdown + 's' : '发送' }}
+                      {{ emailCodeCountdown > 0 ? emailCodeCountdown + 's' : '获取验证码' }}
                     </a-button>
                   </a-input>
                 </a-form-item>
               </div>
 
               <div class="input-group" :class="{ focused: focusedField === 'r-password', filled: registerValues.password }">
-                <label>密码</label>
+                <label class="field-label">密码</label>
                 <a-form-item>
                   <a-input-password
                     v-decorator="['password', { rules: [{ required: true, message: '请输入密码' }, { min: 6, message: '密码至少 6 个字符' }, { validator: validateToNextPassword }] }]"
+                    placeholder="至少 6 个字符"
+                    autocomplete="new-password"
                     @focus="focusedField = 'r-password'"
                     @blur="handleBlur('r-password', 'register', 'password')"
                     @change="handlePasswordChange"
@@ -228,16 +238,18 @@
                     <span class="bar" :class="{ active: passwordStrength >= 3, strong: passwordStrength >= 3 }"></span>
                   </div>
                   <span class="strength-text" :class="{ weak: passwordStrength === 1, medium: passwordStrength === 2, strong: passwordStrength >= 3 }">
-                    {{ strengthLabel }}
+                    强度：{{ strengthLabel }}
                   </span>
                 </div>
               </div>
 
               <div class="input-group" :class="{ focused: focusedField === 'r-confirm', filled: registerValues.confirmPassword }">
-                <label>确认密码</label>
+                <label class="field-label">确认密码</label>
                 <a-form-item>
                   <a-input-password
                     v-decorator="['confirmPassword', { rules: [{ required: true, message: '请确认密码' }, { validator: compareToFirstPassword }] }]"
+                    placeholder="请再次输入密码"
+                    autocomplete="new-password"
                     @focus="focusedField = 'r-confirm'"
                     @blur="handleConfirmBlur"
                     @change="e => registerValues.confirmPassword = e.target.value"
@@ -290,7 +302,7 @@
     >
       <a-form :form="forgotForm" layout="vertical" class="forgot-form">
         <div class="forgot-step-tip">
-          <span v-if="forgotStep === 'identity'">请输入账号和绑定邮箱</span>
+          <span v-if="forgotStep === 'identity'">请输入账号和绑定邮箱以验证身份</span>
           <span v-else>请向绑定邮箱发送验证码，再输入验证码和新密码</span>
           <a v-if="forgotStep === 'reset'" @click.prevent="resetForgotIdentityStep">修改账号或邮箱</a>
         </div>
@@ -317,7 +329,7 @@
         <a-form-item v-if="forgotStep === 'reset'" label="邮箱验证码">
           <a-input
             v-decorator="['email_code', { rules: [{ required: true, pattern: /^[0-9]{6}$/, message: '请输入六位数字验证码' }] }]"
-            placeholder="请输入邮箱验证码"
+            placeholder="请输入六位数字验证码"
             size="large"
           >
             <a-icon slot="prefix" type="safety-certificate" />
@@ -329,14 +341,14 @@
               :loading="sendingForgotEmailCode"
               @click.stop.prevent="sendForgotEmailCode"
             >
-              {{ forgotEmailCodeCountdown > 0 ? forgotEmailCodeCountdown + 's' : '发送' }}
+              {{ forgotEmailCodeCountdown > 0 ? forgotEmailCodeCountdown + 's' : '获取验证码' }}
             </a-button>
           </a-input>
         </a-form-item>
         <a-form-item v-if="forgotStep === 'reset'" label="新密码">
           <a-input-password
             v-decorator="['new_password', { rules: [{ required: true, message: '请输入新密码' }, { min: 6, message: '密码至少 6 个字符' }, { validator: validateForgotPassword }] }]"
-            placeholder="请输入新的登录密码"
+            placeholder="请输入新的登录密码（至少 6 位）"
             size="large"
             @change="handleForgotPasswordChange"
           >
@@ -389,10 +401,7 @@ export default {
         { icon: 'dashboard', title: '智能路由', desc: '自动负载均衡，智能故障转移' },
         { icon: 'safety-certificate', title: '安全可靠', desc: '企业级安全防护，数据加密传输' }
       ],
-      siteConfig: {},
-      // 粒子动画相关
-      particles: [],
-      animationId: null
+      siteConfig: {}
     }
   },
   computed: {
@@ -445,12 +454,8 @@ export default {
       this.mode = 'login'
     }
     this.fetchSiteConfig()
-    this.initParticles()
   },
   beforeDestroy() {
-    if (this.animationId) {
-      cancelAnimationFrame(this.animationId)
-    }
     if (this.emailCodeTimer) {
       clearInterval(this.emailCodeTimer)
     }
@@ -765,213 +770,112 @@ export default {
       } catch (e) {
         this.siteConfig = {}
       }
-    },
-
-    /** 粒子动画初始化 */
-    initParticles() {
-      const canvas = this.$refs.particleCanvas
-      if (!canvas) return
-      const ctx = canvas.getContext('2d')
-      const resize = () => {
-        canvas.width = window.innerWidth
-        canvas.height = window.innerHeight
-      }
-      resize()
-      window.addEventListener('resize', resize)
-
-      // 创建粒子
-      const count = 60
-      this.particles = Array.from({ length: count }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        r: Math.random() * 2 + 0.5,
-        alpha: Math.random() * 0.5 + 0.1
-      }))
-
-      const animate = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        this.particles.forEach(p => {
-          p.x += p.vx
-          p.y += p.vy
-          // 边界反弹
-          if (p.x < 0 || p.x > canvas.width) p.vx *= -1
-          if (p.y < 0 || p.y > canvas.height) p.vy *= -1
-          ctx.beginPath()
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(168, 184, 255, ${p.alpha})`
-          ctx.fill()
-        })
-
-        // 画连线
-        for (let i = 0; i < this.particles.length; i++) {
-          for (let j = i + 1; j < this.particles.length; j++) {
-            const a = this.particles[i]
-            const b = this.particles[j]
-            const dist = Math.hypot(a.x - b.x, a.y - b.y)
-            if (dist < 120) {
-              ctx.beginPath()
-              ctx.moveTo(a.x, a.y)
-              ctx.lineTo(b.x, b.y)
-              ctx.strokeStyle = `rgba(102, 126, 234, ${0.12 * (1 - dist / 120)})`
-              ctx.lineWidth = 0.5
-              ctx.stroke()
-            }
-          }
-        }
-        this.animationId = requestAnimationFrame(animate)
-      }
-      animate()
     }
   }
 }
 </script>
 
 <style lang="less" scoped>
-
 /* =============================================
-   全局页面
+   全局页面：Apple iOS 静谧浅色毛玻璃登录画布
    ============================================= */
 .auth-page {
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #070714;
-  overflow: hidden;
+  padding: 28px 20px;
+  padding-top: ~"max(28px, env(safe-area-inset-top))";
+  padding-bottom: ~"max(28px, env(safe-area-inset-bottom))";
+  background: var(--ios-canvas-bg, #eef2f7);
+  overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-family: var(--ios-font-sans, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* =============================================
-   粒子画布
-   ============================================= */
-.particle-canvas {
-  position: absolute;
+/* 静态环境光弥散层（纯 radial-gradient，零 GPU 动画开销） */
+.bg-layer {
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-}
-
-/* =============================================
-   流动光晕背景
-   ============================================= */
-.bg-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
   overflow: hidden;
+  background:
+    radial-gradient(62% 54% at 12% 10%, rgba(0, 122, 255, 0.14) 0%, rgba(0, 122, 255, 0) 70%),
+    radial-gradient(56% 52% at 90% 88%, rgba(88, 86, 214, 0.12) 0%, rgba(88, 86, 214, 0) 70%),
+    radial-gradient(48% 44% at 84% 12%, rgba(50, 173, 230, 0.10) 0%, rgba(50, 173, 230, 0) 68%),
+    linear-gradient(160deg, #f5f7fb 0%, #eaf0f8 52%, #edf1f8 100%);
 }
 
-.orb {
+.ambient-glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(100px);
-  opacity: 0.45;
-  will-change: transform;
+  pointer-events: none;
 }
 
-.orb-1 {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, #667eea 0%, transparent 70%);
-  top: -15%;
-  left: -8%;
-  animation: drift-1 16s ease-in-out infinite;
+.glow-blue {
+  width: 560px;
+  height: 560px;
+  top: -180px;
+  left: -140px;
+  background: radial-gradient(circle, rgba(0, 122, 255, 0.16) 0%, rgba(0, 122, 255, 0) 68%);
 }
 
-.orb-2 {
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(circle, #764ba2 0%, transparent 70%);
-  bottom: -15%;
-  right: -8%;
-  animation: drift-2 18s ease-in-out infinite;
+.glow-indigo {
+  width: 520px;
+  height: 520px;
+  bottom: -180px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(88, 86, 214, 0.13) 0%, rgba(88, 86, 214, 0) 68%);
 }
 
-.orb-3 {
-  width: 350px;
-  height: 350px;
-  background: radial-gradient(circle, #4facfe 0%, transparent 70%);
-  top: 40%;
-  left: 45%;
-  animation: drift-3 14s ease-in-out infinite;
-  opacity: 0.2;
-}
-
-.orb-4 {
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, #f093fb 0%, transparent 70%);
-  top: 15%;
-  right: 25%;
-  animation: drift-4 20s ease-in-out infinite;
-  opacity: 0.15;
-}
-
-.grid-overlay {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 48px 48px;
+.glow-cyan {
+  width: 400px;
+  height: 400px;
+  top: 28%;
+  left: 52%;
+  background: radial-gradient(circle, rgba(50, 173, 230, 0.09) 0%, rgba(50, 173, 230, 0) 70%);
 }
 
 /* =============================================
-   主容器 — 左右分栏
+   主容器 — 双栏轻量毛玻璃面板（页面唯一 blur 表面）
    ============================================= */
 .auth-container {
   position: relative;
   z-index: 1;
   display: flex;
-  width: 920px;
-  min-height: 580px;
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
+  width: 100%;
+  max-width: 900px;
+  min-height: 568px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 26px;
   box-shadow:
-    0 32px 64px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    0 24px 60px -24px rgba(15, 23, 42, 0.16),
+    0 4px 16px -4px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   overflow: hidden;
-  animation: container-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: container-enter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* =============================================
    左侧品牌面板
    ============================================= */
 .brand-panel {
-  flex: 0 0 400px;
-  padding: 48px 40px;
+  flex: 0 0 384px;
+  padding: 42px 36px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
-  overflow: hidden;
-
-  // 渐变背景叠加
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(160deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.08) 50%, transparent 100%);
-    z-index: 0;
-  }
-
-  // 右侧分割线光效
-  &::after {
-    content: '';
-    position: absolute;
-    top: 10%;
-    right: 0;
-    bottom: 10%;
-    width: 1px;
-    background: linear-gradient(180deg, transparent, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3), transparent);
-  }
+  background: linear-gradient(165deg, rgba(240, 246, 255, 0.85) 0%, rgba(248, 250, 253, 0.72) 55%, rgba(242, 245, 252, 0.82) 100%);
+  border-right: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.12));
 }
 
 .brand-content {
@@ -979,101 +883,119 @@ export default {
   z-index: 1;
 }
 
-/* Logo */
-.brand-logo {
+.brand-header {
   margin-bottom: 32px;
 }
 
-.logo-ring {
-  width: 64px;
-  height: 64px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  padding: 2px;
-  animation: logo-pulse 4s ease-in-out infinite;
-  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4);
+.brand-logo {
+  margin-bottom: 20px;
 }
 
-.logo-inner {
-  width: 100%;
-  height: 100%;
-  border-radius: 18px;
-  background: rgba(10, 10, 26, 0.7);
-  display: flex;
+.logo-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1a8cff 0%, #007aff 100%);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 10px 24px -8px rgba(0, 122, 255, 0.48);
 
   /deep/ .anticon {
-    font-size: 28px;
-    color: #a8b8ff;
+    font-size: 26px;
+    color: #ffffff;
   }
 }
 
 .brand-title {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.95);
-  margin: 0 0 12px;
-  letter-spacing: 1px;
+  color: var(--ios-label-primary, #1c1c1e);
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .brand-subtitle {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.45);
-  margin: 0 0 40px;
-  line-height: 1.7;
+  font-size: 13.5px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  margin: 0;
+  line-height: 1.65;
 }
 
-/* 特性列表 */
+/* 特性列表：iOS 白瓷内嵌分组卡 */
 .features {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
 .feature-item {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 13px;
+  padding: 13px 14px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  transition: all 0.3s ease;
+  background: rgba(255, 255, 255, 0.78);
+  border: 0.5px solid rgba(60, 60, 67, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px -4px rgba(15, 23, 42, 0.05);
+  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(102, 126, 234, 0.2);
-    transform: translateX(4px);
+    background: rgba(255, 255, 255, 0.96);
+    border-color: rgba(0, 122, 255, 0.18);
+    transform: translateY(-1px);
   }
 }
 
 .feature-icon {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
 
   /deep/ .anticon {
     font-size: 16px;
-    color: #a8b8ff;
+    color: var(--ios-blue, #007aff);
+  }
+
+  &.tone-1 {
+    background: var(--ios-green-tint, rgba(52, 199, 89, 0.13));
+
+    /deep/ .anticon {
+      color: var(--ios-green, #248a3d);
+    }
+  }
+
+  &.tone-2 {
+    background: var(--ios-indigo-tint, rgba(88, 86, 214, 0.11));
+
+    /deep/ .anticon {
+      color: var(--ios-indigo, #5856d6);
+    }
   }
 }
 
 .feature-text {
+  min-width: 0;
+
   h3 {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0 0 4px;
+    color: var(--ios-label-primary, #1c1c1e);
+    margin: 0 0 2px;
+    line-height: 1.4;
   }
+
   p {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ios-label-tertiary, #6e6e73);
     margin: 0;
     line-height: 1.5;
   }
@@ -1082,8 +1004,9 @@ export default {
 .brand-footer {
   position: relative;
   z-index: 1;
+  margin-top: 24px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--ios-label-quaternary, #8e8e93);
 }
 
 /* =============================================
@@ -1091,68 +1014,74 @@ export default {
    ============================================= */
 .form-panel {
   flex: 1;
-  padding: 48px 44px;
+  min-width: 0;
+  padding: 40px 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.52);
 }
 
 .form-wrapper {
   width: 100%;
-  max-width: 360px;
+  max-width: 368px;
 }
 
 /* =============================================
-   切换标签
+   原生 iOS 分段控制器（Segmented Control）
    ============================================= */
 .auth-tabs {
   position: relative;
   display: flex;
-  margin-bottom: 32px;
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 12px;
-  padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 26px;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 11px;
+  padding: 3px;
 }
 
 .tab-btn {
   flex: 1;
-  padding: 10px 0;
-  background: none;
+  height: 36px;
+  padding: 0 12px;
+  background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--ios-label-tertiary, #6e6e73);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   position: relative;
   z-index: 1;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
   outline: none;
 
   &.active {
-    color: #fff;
+    color: var(--ios-label-primary, #1c1c1e);
+    font-weight: 600;
   }
 
   &:hover:not(.active) {
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--ios-label-secondary, #3a3a3c);
   }
 }
 
 .tab-indicator {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc(50% - 4px);
-  height: calc(100% - 8px);
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.35), rgba(118, 75, 162, 0.35));
-  border-radius: 9px;
-  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+  top: 3px;
+  left: 3px;
+  width: ~"calc(50% - 3px)";
+  height: ~"calc(100% - 6px)";
+  background: #ffffff;
+  border-radius: 8.5px;
+  transition: transform 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
 
   &.at-register {
     transform: translateX(100%);
+  }
+
+  &.is-single {
+    width: ~"calc(100% - 6px)";
+    transform: none;
   }
 }
 
@@ -1160,24 +1089,26 @@ export default {
    欢迎文字
    ============================================= */
 .welcome-text {
-  margin-bottom: 28px;
+  margin-bottom: 22px;
 
   h2 {
     font-size: 22px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
-    margin: 0 0 8px;
+    color: var(--ios-label-primary, #1c1c1e);
+    margin: 0 0 6px;
+    letter-spacing: -0.02em;
   }
 
   p {
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--ios-label-tertiary, #6e6e73);
     margin: 0;
+    line-height: 1.5;
   }
 }
 
 /* =============================================
-   表单字段
+   表单字段（静态顶部标签，杜绝自动填充与校验文字重叠）
    ============================================= */
 .auth-form {
   /deep/ .ant-form-item {
@@ -1186,97 +1117,106 @@ export default {
 }
 
 .input-group {
-  position: relative;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 
-  > label {
-    position: absolute;
-    left: 40px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.4);
-    pointer-events: none;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 2;
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ios-label-secondary, #3a3a3c);
+    transition: color 0.18s ease;
   }
 
-  &.focused > label,
-  &.filled > label {
-    top: -18px;
-    left: 0;
-    transform: none;
-    font-size: 12px;
-    color: #a8b8ff;
-    letter-spacing: 0.5px;
+  &.focused .field-label {
+    color: var(--ios-blue, #007aff);
   }
 
   /deep/ .ant-input,
   /deep/ .ant-input-password .ant-input {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    color: #fff;
-    height: 48px;
-    padding: 0 14px 0 40px;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(60, 60, 67, 0.15);
+    border-radius: 12px !important;
+    color: var(--ios-label-primary, #1c1c1e);
+    height: 44px;
+    padding: 0 14px 0 38px;
     font-size: 14px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 
     &::placeholder {
-      color: transparent;
+      color: var(--ios-label-quaternary, #8e8e93);
     }
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(60, 60, 67, 0.28);
+      background: #ffffff;
     }
 
     &:focus,
     &.ant-input-focused {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: #667eea;
-      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12), 0 0 20px rgba(102, 126, 234, 0.08);
+      background: #ffffff;
+      border-color: var(--ios-blue, #007aff);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
     }
   }
 
-  // 输入框内前缀图标
   .input-icon {
-    color: rgba(255, 255, 255, 0.3);
-    font-size: 16px;
-    transition: color 0.3s;
+    color: var(--ios-label-quaternary, #8e8e93);
+    font-size: 15px;
+    transition: color 0.18s ease;
   }
 
   &.focused .input-icon {
-    color: #a8b8ff;
+    color: var(--ios-blue, #007aff);
   }
 
   /deep/ .ant-input-prefix {
-    left: 14px;
+    left: 13px;
   }
 
   /deep/ .ant-input-suffix {
-    color: rgba(255, 255, 255, 0.3);
+    right: 12px;
+    color: var(--ios-label-quaternary, #8e8e93);
+
     .anticon {
-      color: rgba(255, 255, 255, 0.3);
+      color: var(--ios-label-quaternary, #8e8e93);
+
+      &:hover {
+        color: var(--ios-label-secondary, #3a3a3c);
+      }
     }
   }
 
   &.code-group /deep/ .ant-input {
-    padding-right: 72px;
+    padding-right: 98px;
   }
 
   .code-btn {
     height: 28px;
-    padding: 0 2px;
-    color: #a8b8ff;
-    font-size: 12px;
+    padding: 0 6px;
+    color: var(--ios-blue, #007aff);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border-radius: 6px;
+
+    &:hover:not(:disabled) {
+      background: rgba(0, 122, 255, 0.08);
+      color: var(--ios-blue-hover, #0066d6);
+    }
+
+    &:disabled {
+      color: var(--ios-label-quaternary, #8e8e93);
+    }
   }
 
   /deep/ .ant-form-explain {
-    color: #ff6b6b;
+    color: var(--ios-red, #d70015);
     font-size: 12px;
-    margin-top: 6px;
+    margin-top: 5px;
     padding-left: 2px;
+    line-height: 1.4;
   }
 }
 
@@ -1286,7 +1226,7 @@ export default {
 .password-strength {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: 8px;
   padding-left: 2px;
 }
@@ -1297,92 +1237,30 @@ export default {
 }
 
 .bar {
-  width: 40px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  transition: all 0.3s ease;
+  width: 36px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(60, 60, 67, 0.12);
+  transition: background-color 0.2s ease;
 
   &.active.weak {
-    background: #ff6b6b;
+    background: #ff3b30;
   }
   &.active.medium {
-    background: #ffa940;
+    background: #ff9500;
   }
   &.active.strong {
-    background: #52c41a;
+    background: #34c759;
   }
 }
 
 .strength-text {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
 
-  &.weak { color: #ff6b6b; }
-  &.medium { color: #ffa940; }
-  &.strong { color: #52c41a; }
-}
-
-/* =============================================
-   提交按钮
-   ============================================= */
-.submit-btn {
-  margin-top: 4px;
-  height: 48px !important;
-  border-radius: 12px !important;
-  font-size: 15px !important;
-  font-weight: 600 !important;
-  border: none !important;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
-
-  .btn-content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    letter-spacing: 3px;
-  }
-
-  .btn-arrow {
-    font-size: 14px;
-    transition: transform 0.3s ease;
-  }
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.18), transparent 60%);
-    opacity: 0;
-    transition: opacity 0.35s;
-  }
-
-  &:hover::before {
-    opacity: 1;
-  }
-
-  &:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 16px 48px rgba(102, 126, 234, 0.45) !important;
-
-    .btn-arrow {
-      transform: translateX(4px);
-    }
-  }
-
-  &:active {
-    transform: translateY(0) !important;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3) !important;
-  }
-
-  // loading 状态脉冲
-  &.btn-loading {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-    animation: btn-pulse 1.5s ease-in-out infinite;
-  }
+  &.weak { color: #d70015; }
+  &.medium { color: #c96a00; }
+  &.strong { color: #248a3d; }
 }
 
 /* =============================================
@@ -1391,171 +1269,179 @@ export default {
 .login-actions {
   display: flex;
   justify-content: flex-end;
-  margin: -4px 0 16px;
+  margin: -6px 0 18px;
 
   a {
-    color: rgba(168, 184, 255, 0.92);
+    color: var(--ios-blue, #007aff);
     font-size: 13px;
+    font-weight: 500;
     text-decoration: none;
-    transition: all 0.2s ease;
+    transition: color 0.16s ease;
 
     &:hover {
-      color: #c3ceff;
-      text-shadow: 0 0 12px rgba(102, 126, 234, 0.35);
+      color: var(--ios-blue-hover, #0066d6);
     }
   }
 }
 
 /* =============================================
-   表单底部
+   提交按钮（Apple 系统蓝主操作按钮）
+   ============================================= */
+.submit-btn {
+  margin-top: 4px;
+  height: 46px !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  border: none !important;
+  background: var(--ios-blue, #007aff) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px -8px rgba(0, 122, 255, 0.55) !important;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease !important;
+
+  .btn-content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    letter-spacing: 2px;
+  }
+
+  .btn-arrow {
+    font-size: 14px;
+    transition: transform 0.18s ease;
+  }
+
+  &:hover {
+    background: var(--ios-blue-hover, #0066d6) !important;
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 26px -8px rgba(0, 122, 255, 0.62) !important;
+
+    .btn-arrow {
+      transform: translateX(3px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.985);
+    box-shadow: 0 4px 12px -4px rgba(0, 122, 255, 0.45) !important;
+  }
+
+  &.btn-loading {
+    opacity: 0.88;
+  }
+}
+
+/* =============================================
+   表单底部切换链接
    ============================================= */
 .form-footer {
   text-align: center;
-  margin-top: 24px;
+  margin-top: 20px;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--ios-label-tertiary, #6e6e73);
 
   a {
-    color: #8fa0f5;
-    font-weight: 500;
+    color: var(--ios-blue, #007aff);
+    font-weight: 600;
     margin-left: 4px;
     cursor: pointer;
-    transition: all 0.2s;
     text-decoration: none;
+    transition: color 0.16s ease;
 
     &:hover {
-      color: #b0bfff;
-      text-shadow: 0 0 12px rgba(102, 126, 234, 0.4);
+      color: var(--ios-blue-hover, #0066d6);
     }
   }
 }
 
-/deep/ .forgot-password-modal {
-  .ant-modal-content {
-    background: linear-gradient(180deg, rgba(13, 16, 37, 0.98), rgba(9, 12, 28, 0.98));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
-  }
-
-  .ant-modal-header {
-    background: transparent;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px 18px 0 0;
-  }
-
-  .ant-modal-title,
-  .ant-modal-close,
-  .ant-modal-close-x {
-    color: rgba(255, 255, 255, 0.92);
-  }
-
-  .ant-modal-body {
-    padding-top: 20px;
-  }
-
-  .ant-modal-footer {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .ant-form-item-label > label {
-    color: rgba(255, 255, 255, 0.74);
-  }
-
-  .ant-input,
-  .ant-input-password .ant-input {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    color: #fff;
-  }
-
-  .ant-input:hover,
-  .ant-input-password .ant-input:hover,
-  .ant-input:focus,
-  .ant-input-password .ant-input:focus,
-  .ant-input-focused {
-    border-color: #667eea;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
-  }
-
-  .ant-input-affix-wrapper .ant-input-prefix,
-  .ant-input-prefix,
-  .ant-input-password-icon,
-  .anticon {
-    color: rgba(255, 255, 255, 0.38);
-  }
-
-  .ant-form-explain {
-    color: #ff7875;
-  }
-
-  .forgot-code-btn {
-    height: 28px;
-    padding: 0 2px;
-    color: #a8b8ff;
-    font-size: 12px;
-  }
-}
-
+/* =============================================
+   找回密码弹窗内样式（外框由全局 iOS 主题统一接管）
+   ============================================= */
 .forgot-step-tip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 18px;
-  color: rgba(255, 255, 255, 0.62);
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.08));
+  color: var(--ios-label-secondary, #3a3a3c);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
 
   a {
     flex-shrink: 0;
-    color: #8fa0f5;
+    color: var(--ios-blue, #007aff);
+    font-weight: 500;
     text-decoration: none;
+
+    &:hover {
+      color: var(--ios-blue-hover, #0066d6);
+    }
+  }
+}
+
+.forgot-form {
+  /deep/ .ant-form-item {
+    margin-bottom: 14px;
+  }
+
+  /deep/ .ant-form-item-label {
+    padding-bottom: 4px;
+
+    > label {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ios-label-secondary, #3a3a3c);
+    }
+  }
+
+  .forgot-code-btn {
+    height: 28px;
+    padding: 0 6px;
+    color: var(--ios-blue, #007aff);
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 }
 
 /* =============================================
-   过渡动画
+   轻量过渡动画
    ============================================= */
-
-/* 文字淡入淡出 */
 .text-fade-enter-active,
 .text-fade-leave-active {
-  transition: all 0.25s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .text-fade-enter {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(-4px);
 }
 .text-fade-leave-to {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(4px);
 }
 
-/* 表单切换滑动 */
 .form-slide-enter-active {
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .form-slide-leave-active {
-  transition: all 0.2s ease-in;
+  transition: opacity 0.14s ease;
 }
 .form-slide-enter {
   opacity: 0;
-  transform: translateX(24px);
+  transform: translateY(8px);
 }
 .form-slide-leave-to {
   opacity: 0;
-  transform: translateX(-24px);
 }
 
-/* =============================================
-   关键帧动画
-   ============================================= */
 @keyframes container-enter {
   from {
     opacity: 0;
-    transform: translateY(40px) scale(0.95);
+    transform: translateY(14px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -1563,108 +1449,135 @@ export default {
   }
 }
 
-@keyframes logo-pulse {
-  0%, 100% { box-shadow: 0 8px 32px rgba(102, 126, 234, 0.4); }
-  50% { box-shadow: 0 8px 48px rgba(102, 126, 234, 0.6), 0 0 24px rgba(118, 75, 162, 0.3); }
-}
-
-@keyframes btn-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0); }
-  50% { box-shadow: 0 0 0 8px rgba(102, 126, 234, 0.15); }
-}
-
-@keyframes drift-1 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  25% { transform: translate(60px, 40px) scale(1.05); }
-  50% { transform: translate(-30px, 80px) scale(0.95); }
-  75% { transform: translate(40px, -20px) scale(1.02); }
-}
-
-@keyframes drift-2 {
-  0%, 100% { transform: translate(0, 0); }
-  33% { transform: translate(-40px, -50px); }
-  66% { transform: translate(30px, -30px); }
-}
-
-@keyframes drift-3 {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(30px, -40px) scale(1.15); }
-}
-
-@keyframes drift-4 {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-20px, 30px); }
-  50% { transform: translate(40px, -20px); }
-  75% { transform: translate(-30px, -40px); }
-}
-
 /* =============================================
-   响应式适配
+   响应式与移动端适配
    ============================================= */
-@media (max-width: 960px) {
+@media (max-width: 900px) {
+  .auth-page {
+    align-items: flex-start;
+    padding: 20px 14px;
+    padding-top: ~"max(24px, env(safe-area-inset-top))";
+    padding-bottom: ~"max(28px, env(safe-area-inset-bottom))";
+  }
+
   .auth-container {
     flex-direction: column;
-    width: 92%;
-    max-width: 480px;
+    max-width: 440px;
     min-height: auto;
+    margin: auto 0;
+    border-radius: 22px;
   }
 
   .brand-panel {
     flex: none;
-    padding: 32px 32px 24px;
+    padding: 22px 22px 18px;
+    border-right: none;
+    border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.12));
+  }
 
-    &::after {
-      top: auto;
-      bottom: 0;
-      left: 10%;
-      right: 10%;
-      width: auto;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3), transparent);
+  .brand-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 0;
+  }
+
+  .brand-logo {
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .logo-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+
+    /deep/ .anticon {
+      font-size: 22px;
     }
   }
 
-  .features {
-    display: none; // 移动端隐藏特性列表
+  .brand-title {
+    font-size: 19px;
+    margin-bottom: 3px;
   }
 
+  .brand-subtitle {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .features,
   .brand-footer {
     display: none;
   }
 
   .form-panel {
-    padding: 28px 32px 36px;
+    padding: 22px 22px 26px;
+    background: rgba(255, 255, 255, 0.68);
+  }
+
+  .form-wrapper {
+    max-width: 100%;
+  }
+
+  .auth-tabs {
+    margin-bottom: 20px;
+  }
+
+  .welcome-text {
+    margin-bottom: 18px;
+
+    h2 {
+      font-size: 20px;
+    }
   }
 }
 
 @media (max-width: 480px) {
+  .auth-page {
+    padding: 14px 12px;
+    padding-top: ~"max(18px, env(safe-area-inset-top))";
+    padding-bottom: ~"max(24px, env(safe-area-inset-bottom))";
+  }
+
   .auth-container {
-    width: 96%;
-    border-radius: 18px;
+    border-radius: 20px;
   }
 
   .brand-panel {
-    padding: 24px 24px 20px;
-  }
-
-  .brand-title {
-    font-size: 20px;
+    padding: 18px 18px 16px;
   }
 
   .form-panel {
-    padding: 20px 24px 28px;
+    padding: 18px 18px 24px;
+  }
+
+  /* 防止 iOS Safari 聚焦输入框时触发页面自动缩放 */
+  .input-group /deep/ .ant-input,
+  .input-group /deep/ .ant-input-password .ant-input {
+    font-size: 16px;
+    height: 44px;
+  }
+
+  .forgot-step-tip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 
-/* =============================================
-   减弱动效
-   ============================================= */
 @media (prefers-reduced-motion: reduce) {
-  .orb, .auth-container, .logo-ring {
+  .auth-container,
+  .tab-indicator,
+  .feature-item,
+  .submit-btn,
+  .text-fade-enter-active,
+  .text-fade-leave-active,
+  .form-slide-enter-active,
+  .form-slide-leave-active {
     animation: none !important;
-  }
-  .particle-canvas {
-    display: none;
+    transition: none !important;
   }
 }
 </style>

@@ -2,24 +2,23 @@
   <div class="redemption-page">
     <div class="page-container">
       <!-- Page Header -->
-      <div class="page-header-section animate__animated animate__fadeIn">
+      <div class="page-header-section">
         <div class="header-glass">
           <div class="header-left">
             <div class="header-badge">RECHARGE</div>
-            <h1 class="page-title">兑换码<span>充值</span></h1>
+            <h1 class="page-title">兑换码充值</h1>
             <p class="page-desc">使用专属兑换码快速补充您的账户余额。</p>
           </div>
           <div class="header-right">
             <div class="wallet-icon-box">
               <a-icon type="wallet" />
-              <div class="pulse-ring"></div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Already Redeemed Banner -->
-      <div v-if="hasRedeemed" class="redeemed-banner animate__animated animate__fadeInDown">
+      <div v-if="hasRedeemed" class="redeemed-banner">
         <div class="redeemed-banner-icon">
           <a-icon type="check-circle" />
         </div>
@@ -39,7 +38,7 @@
 
       <div class="redemption-grid">
         <!-- Redemption Card -->
-        <div class="glass-card redemption-main animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
+        <div class="glass-card redemption-main">
           <div class="card-inner">
             <div class="redemption-icon-circle" :class="{ 'is-locked': hasRedeemed }">
               <a-icon :type="hasRedeemed ? 'lock' : 'gift'" />
@@ -52,10 +51,9 @@
 
             <div class="form-container">
               <a-form layout="vertical">
-                <a-form-item>
+                <a-form-item class="compact-form-item">
                   <a-input
                     v-model="code"
-                    size="large"
                     placeholder="KEY-XXXX-XXXX"
                     class="premium-input"
                     :disabled="hasRedeemed || statusLoading"
@@ -64,10 +62,9 @@
                     <a-icon slot="prefix" type="barcode" class="input-icon" />
                   </a-input>
                 </a-form-item>
-                <a-form-item>
+                <a-form-item class="compact-form-item">
                   <a-button
                     type="primary"
-                    size="large"
                     block
                     class="submit-btn"
                     :loading="loading"
@@ -81,17 +78,17 @@
               </a-form>
             </div>
 
-          <div v-if="!hasRedeemed" class="safety-tip">
-            <a-icon type="safety-certificate" />
-            <span>本次兑换成功后，剩余次数将更新为 {{ Math.max(remainingRedeemCount - 1, 0) }} 次</span>
+            <div v-if="!hasRedeemed" class="safety-tip">
+              <a-icon type="safety-certificate" />
+              <span>本次兑换成功后，剩余次数将更新为 {{ Math.max(remainingRedeemCount - 1, 0) }} 次</span>
+            </div>
           </div>
-        </div>
         </div>
 
         <!-- Instructions Card -->
-        <div class="glass-card instructions-side animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
+        <div class="glass-card instructions-side">
           <div class="card-header">
-            <h3 class="side-title">使用指南 <span>Guide</span></h3>
+            <h3 class="side-title">使用指南 <span>GUIDE</span></h3>
           </div>
           <div class="instruction-list">
             <div class="instruction-item" v-for="(item, idx) in instructions" :key="idx">
@@ -102,7 +99,7 @@
               </div>
             </div>
           </div>
-          
+
           <div class="warning-alert">
             <a-icon type="warning" theme="filled" />
             <div class="alert-text">每次兑换都会消耗 1 次资格，管理员重置后可再次兑换新码。</div>
@@ -203,69 +200,73 @@ export default {
 <style lang="less" scoped>
 .redemption-page {
   position: relative;
-  min-height: calc(100vh - 100px);
-  padding: 40px 20px;
+  padding: 0;
   background: transparent;
 
   .page-container {
-    max-width: 1100px;
+    max-width: 1040px;
     margin: 0 auto;
-    position: relative;
-    z-index: 1;
   }
 
   /* ===== Header Section ===== */
   .page-header-section {
-    margin-bottom: 32px;
+    margin-bottom: 16px;
+
     .header-glass {
-      background: rgba(255, 255, 255, 0.7);
-      border-radius: 24px;
-      padding: 32px 40px;
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      border-radius: 18px;
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+      padding: 18px 22px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03);
+      flex-wrap: wrap;
+      gap: 12px;
+
+      .header-left {
+        min-width: 0;
+        flex: 1;
+      }
 
       .header-badge {
         display: inline-block;
-        padding: 2px 12px;
-        background: rgba(102, 126, 234, 0.1);
-        color: #667eea;
-        border-radius: 20px;
+        padding: 2px 9px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        color: var(--ios-blue, #007aff);
+        border-radius: 999px;
         font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 1px;
-        margin-bottom: 12px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        margin-bottom: 6px;
       }
 
       .page-title {
-        font-size: 32px;
-        font-weight: 800;
-        color: #1a1a2e;
-        margin-bottom: 8px;
-        span {
-          background: linear-gradient(135deg, #667eea, #764ba2);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--ios-label-primary, #1c1c1e);
+        letter-spacing: -0.025em;
+        line-height: 1.25;
+        margin: 0 0 4px;
       }
 
-      .page-desc { font-size: 14px; color: #8c8c8c; margin: 0; }
+      .page-desc {
+        font-size: 13px;
+        color: var(--ios-label-tertiary, #6e6e73);
+        margin: 0;
+      }
 
       .wallet-icon-box {
-        position: relative;
-        width: 64px; height: 64px;
-        background: #f0f3ff;
-        border-radius: 18px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 28px; color: #667eea;
-        
-        .pulse-ring {
-          position: absolute; width: 100%; height: 100%;
-          border: 2px solid #667eea; border-radius: 18px;
-          opacity: 0.2;
-        }
+        width: 44px;
+        height: 44px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        color: var(--ios-blue, #007aff);
+        flex-shrink: 0;
       }
     }
   }
@@ -274,114 +275,278 @@ export default {
   .redeemed-banner {
     display: flex;
     align-items: center;
-    gap: 24px;
-    margin-bottom: 32px;
-    padding: 24px 32px;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid rgba(82, 196, 26, 0.3);
-    border-radius: 24px;
-    box-shadow: 0 8px 32px rgba(82, 196, 26, 0.1);
+    gap: 14px;
+    margin-bottom: 16px;
+    padding: 16px 18px;
+    background: rgba(52, 199, 89, 0.08);
+    border: 0.5px solid rgba(52, 199, 89, 0.25);
+    border-radius: 16px;
 
     .redeemed-banner-icon {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: #52c41a; color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 24px; box-shadow: 0 0 15px rgba(82, 196, 26, 0.4);
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 12px;
+      background: var(--ios-green-tint, rgba(52, 199, 89, 0.16));
+      color: var(--ios-green, #248a3d);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
     }
 
     .redeemed-banner-content {
       flex: 1;
-      h3 { font-size: 18px; font-weight: 700; color: #52c41a; margin-bottom: 4px; }
-      p { color: #595959; font-size: 14px; margin-bottom: 12px; .highlight { font-weight: 700; color: #1a1a2e; } }
+      min-width: 0;
+
+      h3 {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ios-green, #248a3d);
+        margin: 0 0 4px;
+      }
+
+      p {
+        color: var(--ios-label-secondary, #48484a);
+        font-size: 13px;
+        line-height: 1.55;
+        margin: 0 0 10px;
+
+        .highlight {
+          font-weight: 600;
+          color: var(--ios-label-primary, #1c1c1e);
+          font-variant-numeric: tabular-nums;
+        }
+      }
     }
-    .go-balance-btn { border-radius: 8px; font-weight: 600; }
+
+    .go-balance-btn {
+      border-radius: 8px;
+      font-weight: 600;
+    }
   }
 
   /* ===== Grid Layout ===== */
   .redemption-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 32px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
   }
 
   .glass-card {
-    background: rgba(255, 255, 255, 0.75);
-    border-radius: 28px;
-    padding: 48px;
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 24px;
   }
 
   /* ===== Redemption Main ===== */
   .redemption-main {
     text-align: center;
-    
+
     .redemption-icon-circle {
-      width: 100px; height: 100px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border-radius: 35px;
-      margin: 0 auto 32px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 44px; color: #fff;
-      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.18);
-      transition: background-color 0.5s, border-color 0.5s, color 0.5s, box-shadow 0.5s, transform 0.5s;
-      
+      width: 56px;
+      height: 56px;
+      background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+      color: var(--ios-blue, #007aff);
+      border-radius: 16px;
+      margin: 0 auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+
       &.is-locked {
-        background: #f0f0f0; color: #bfbfbf;
-        box-shadow: none; transform: scale(0.9);
+        background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+        color: var(--ios-label-quaternary, #8e8e93);
       }
     }
 
-    .redemption-title { font-size: 26px; font-weight: 800; color: #1a1a2e; margin-bottom: 12px; }
-    .redemption-hint { font-size: 15px; color: #8c8c8c; margin-bottom: 40px; max-width: 320px; margin-left: auto; margin-right: auto; }
+    .redemption-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ios-label-primary, #1c1c1e);
+      margin: 0 0 6px;
+    }
 
-    .form-container { max-width: 360px; margin: 0 auto; }
+    .redemption-hint {
+      font-size: 13px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      margin: 0 auto 20px;
+      max-width: 360px;
+      line-height: 1.55;
+    }
+
+    .form-container {
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .compact-form-item {
+      margin-bottom: 12px;
+    }
+
+    .input-icon {
+      color: var(--ios-label-quaternary, #8e8e93);
+    }
 
     .premium-input {
-      height: 60px; border-radius: 16px; border: 2px solid #f1f5f9; background: #fff;
-      font-weight: 700; font-size: 18px; letter-spacing: 2px;
-      /deep/ .ant-input-prefix { margin-right: 12px; font-size: 20px; color: #bfbfbf; }
-      &:focus { border-color: #667eea; box-shadow: 0 0 15px rgba(102, 126, 234, 0.1); }
+      /deep/ .ant-input {
+        height: 40px;
+        border-radius: 10px;
+        font-family: var(--ios-font-mono);
+        font-weight: 600;
+        font-size: 14px;
+      }
     }
 
     .submit-btn {
-      height: 60px; border-radius: 16px; font-size: 18px; font-weight: 700;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border: none; box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
-      transition: background-color 0.3s, border-color 0.3s, color 0.3s, box-shadow 0.3s, transform 0.3s;
-      
-      &:hover:not([disabled]) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2); }
-      &[disabled] { background: #e0e4eb; color: #a4abb8; box-shadow: none; }
+      height: 40px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+
+      &[disabled] {
+        background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+        border-color: var(--ios-hairline, rgba(60, 60, 67, 0.10));
+        color: var(--ios-label-quaternary, #8e8e93);
+        box-shadow: none;
+      }
     }
 
     .safety-tip {
-      margin-top: 32px; display: flex; align-items: center; justify-content: center; gap: 8px;
-      color: #bfbfbf; font-size: 12px; font-weight: 500;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--ios-label-quaternary, #8e8e93);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
   }
 
   /* ===== Instructions Side ===== */
   .instructions-side {
-    padding: 40px;
-    .card-header { margin-bottom: 32px; .side-title { font-size: 20px; font-weight: 800; color: #1a1a2e; span { font-size: 12px; color: #bfbfbf; font-family: monospace; text-transform: uppercase; margin-left: 8px; } } }
-    
-    .instruction-list { display: flex; flex-direction: column; gap: 28px; }
+    .card-header {
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+
+      .side-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ios-label-primary, #1c1c1e);
+
+        span {
+          font-size: 11px;
+          color: var(--ios-label-quaternary, #8e8e93);
+          font-family: var(--ios-font-mono);
+          letter-spacing: 0.05em;
+          margin-left: 6px;
+          font-weight: 500;
+        }
+      }
+    }
+
+    .instruction-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
     .instruction-item {
-      display: flex; gap: 20px;
-      .idx { width: 32px; height: 32px; border-radius: 10px; background: rgba(102, 126, 234, 0.1); color: #667eea; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
-      .content { h4 { font-size: 15px; font-weight: 700; color: #2d3748; margin-bottom: 4px; } p { font-size: 13px; color: #718096; line-height: 1.6; margin: 0; } }
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+
+      .idx {
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        color: var(--ios-blue, #007aff);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .content {
+        min-width: 0;
+
+        h4 {
+          font-size: 14px;
+          font-weight: 600;
+          color: var(--ios-label-primary, #1c1c1e);
+          margin: 0 0 2px;
+        }
+
+        p {
+          font-size: 12.5px;
+          color: var(--ios-label-tertiary, #6e6e73);
+          line-height: 1.55;
+          margin: 0;
+        }
+      }
     }
 
     .warning-alert {
-      margin-top: 40px; padding: 16px 20px; background: rgba(250, 173, 20, 0.08); border-radius: 16px; display: flex; gap: 12px; align-items: center;
-      .anticon { color: #faad14; font-size: 18px; }
-      .alert-text { font-size: 12px; color: #8a6d3b; font-weight: 600; line-height: 1.4; }
+      margin-top: 18px;
+      padding: 12px 14px;
+      background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
+      border: 0.5px solid rgba(255, 149, 0, 0.24);
+      border-radius: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+
+      .anticon {
+        color: var(--ios-orange, #c96a00);
+        font-size: 15px;
+        margin-top: 1px;
+        flex-shrink: 0;
+      }
+
+      .alert-text {
+        font-size: 12.5px;
+        color: var(--ios-orange, #c96a00);
+        font-weight: 500;
+        line-height: 1.5;
+      }
     }
   }
 
-  @media (max-width: 900px) {
-    .redemption-grid { grid-template-columns: 1fr; }
-    .redemption-main { padding: 40px 24px; }
+  @media (max-width: 768px) {
+    .page-header-section .header-glass {
+      padding: 16px;
+      border-radius: 16px;
+    }
+
+    .redeemed-banner {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px 16px;
+    }
+
+    .redemption-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .glass-card {
+      padding: 18px 16px;
+      border-radius: 16px;
+    }
   }
 }
 </style>

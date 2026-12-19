@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <div class="toolbar">
-      <a-select v-model="selectedAgentId" placeholder="选择代理" style="width: 280px" @change="handleAgentChange">
+      <a-select v-model="selectedAgentId" class="agent-select" placeholder="选择代理" @change="handleAgentChange">
         <a-select-option v-for="item in agents" :key="item.id" :value="item.id">
           {{ item.agent_name }} ({{ item.agent_code }})
         </a-select-option>
@@ -9,42 +9,44 @@
     </div>
 
     <a-card v-if="selectedAgent" title="代理资产充值" class="block">
-      <p>当前代理：{{ selectedAgent.agent_name }}</p>
-      <p>余额池：${{ Number(selectedAgent.balance || 0).toFixed(4) }}，图片积分池：{{ Number(selectedAgent.image_credit_balance || 0).toFixed(3) }}</p>
+      <div class="agent-summary-strip">
+        <p>当前代理：<strong>{{ selectedAgent.agent_name }}</strong></p>
+        <p class="num-value">余额池：${{ Number(selectedAgent.balance || 0).toFixed(4) }}，图片积分池：{{ Number(selectedAgent.image_credit_balance || 0).toFixed(3) }}</p>
+      </div>
       <a-alert
         type="info"
         show-icon
-        style="margin: 12px 0 16px"
+        class="block-alert"
         message="代理兑换码不再单独充值额度"
         description="当前代理生成兑换码时，会直接占用这里的余额池；删除未使用兑换码后，金额会自动退回代理余额。"
       />
       <div class="form-row">
-        <a-input-number v-model="rechargeForm.balance_amount" :min="0" :step="1" style="width: 220px" placeholder="充值余额" />
-        <a-input-number v-model="rechargeForm.image_amount" :min="0" :step="1" style="width: 220px" placeholder="充值图片积分" />
-        <a-input v-model="rechargeForm.remark" style="width: 280px" placeholder="备注" />
-        <a-button type="primary" :loading="savingRecharge" @click="submitRecharge">提交</a-button>
+        <a-input-number v-model="rechargeForm.balance_amount" :min="0" :step="1" class="control-md" placeholder="充值余额" />
+        <a-input-number v-model="rechargeForm.image_amount" :min="0" :step="1" class="control-md" placeholder="充值图片积分" />
+        <a-input v-model="rechargeForm.remark" class="control-lg" placeholder="备注" />
+        <a-button type="primary" class="form-submit" :loading="savingRecharge" @click="submitRecharge">提交</a-button>
       </div>
     </a-card>
 
     <a-card v-if="selectedAgent" title="套餐库存充值" class="block">
       <div class="form-row">
-        <a-select v-model="inventoryForm.plan_id" style="width: 280px" placeholder="选择套餐模板">
+        <a-select v-model="inventoryForm.plan_id" class="control-lg" placeholder="选择套餐模板">
           <a-select-option v-for="item in plans" :key="item.id" :value="item.id">
             {{ item.plan_name }} ({{ item.plan_code }})
           </a-select-option>
         </a-select>
-        <a-input-number v-model="inventoryForm.count" :min="1" :step="1" style="width: 180px" placeholder="库存数量" />
-        <a-input v-model="inventoryForm.remark" style="width: 280px" placeholder="备注" />
-        <a-button type="primary" :loading="savingInventory" @click="submitInventory">充值库存</a-button>
+        <a-input-number v-model="inventoryForm.count" :min="1" :step="1" class="control-sm" placeholder="库存数量" />
+        <a-input v-model="inventoryForm.remark" class="control-lg" placeholder="备注" />
+        <a-button type="primary" class="form-submit" :loading="savingInventory" @click="submitInventory">充值库存</a-button>
       </div>
-      <a-table :columns="inventoryColumns" :data-source="inventoryList" row-key="id" :pagination="false" style="margin-top: 16px" />
+      <a-table :columns="inventoryColumns" :data-source="inventoryList" row-key="id" :pagination="false" :scroll="{ x: 680 }" class="inner-table" />
     </a-card>
 
     <a-card v-if="selectedAgent" title="每日授信额度" class="block">
-      <p style="margin-bottom: 16px; color: #666;">
+      <p class="card-desc">
         当代理余额池或套餐库存不足时，系统会在这里配置的每日额度内允许代理继续发放，并生成待结算销售记录。
       </p>
-      <a-table :columns="dailyLimitColumns" :data-source="dailyLimitRows" row-key="row_key" :pagination="false" :loading="loadingDailyLimits" :scroll="{ x: 820 }">
+      <a-table :columns="dailyLimitColumns" :data-source="dailyLimitRows" row-key="row_key" :pagination="false" :loading="loadingDailyLimits" :scroll="{ x: 920 }">
         <template slot="resource" slot-scope="text, record">
           <a-tag :color="record.resource_type === 'subscription' ? 'purple' : record.resource_type === 'image_credit' ? 'blue' : 'green'">
             {{ formatResourceType(record.resource_type) }}
@@ -60,39 +62,39 @@
             :min="0"
             :step="record.resource_type === 'subscription' ? 1 : 0.01"
             :precision="record.resource_type === 'subscription' ? 0 : 6"
-            style="width: 160px"
+            class="limit-input"
           />
         </template>
         <template slot="used" slot-scope="text, record">
-          {{ formatDailyLimitAmount(record.used_amount, record.resource_type) }}
+          <span class="num-value">{{ formatDailyLimitAmount(record.used_amount, record.resource_type) }}</span>
         </template>
         <template slot="remaining" slot-scope="text, record">
-          {{ formatDailyLimitAmount(record.remaining_amount, record.resource_type) }}
+          <span class="num-value">{{ formatDailyLimitAmount(record.remaining_amount, record.resource_type) }}</span>
         </template>
         <template slot="status" slot-scope="text, record">
           <a-switch v-model="record.enabled" checked-children="启用" un-checked-children="停用" />
         </template>
       </a-table>
-      <div style="margin-top: 16px; text-align: right;">
-        <a-button type="primary" :loading="savingDailyLimits" @click="submitDailyLimits">保存每日额度</a-button>
+      <div class="daily-limit-actions">
+        <a-button type="primary" class="form-submit" :loading="savingDailyLimits" @click="submitDailyLimits">保存每日额度</a-button>
       </div>
     </a-card>
 
     <a-card title="代理兑换码固定面额规则" class="block">
-      <p style="margin-bottom: 16px; color: #666;">
+      <p class="card-desc">
         这里只控制代理端可选择的固定面额，不代表单独的兑换码额度池。代理生成兑换码时，实际扣减的是代理余额。
       </p>
       <div class="form-row">
-        <a-input-number v-model="ruleForm.amount" :min="0.01" :step="0.5" style="width: 220px" placeholder="固定金额" />
-        <a-input-number v-model="ruleForm.sort_order" :min="0" :step="1" style="width: 180px" placeholder="排序" />
-        <a-select v-model="ruleForm.agent_id" allowClear style="width: 240px" placeholder="留空=全局规则">
+        <a-input-number v-model="ruleForm.amount" :min="0.01" :step="0.5" class="control-md" placeholder="固定金额" />
+        <a-input-number v-model="ruleForm.sort_order" :min="0" :step="1" class="control-sm" placeholder="排序" />
+        <a-select v-model="ruleForm.agent_id" allowClear class="control-md" placeholder="留空=全局规则">
           <a-select-option v-for="item in agents" :key="item.id" :value="item.id">
             {{ item.agent_name }}
           </a-select-option>
         </a-select>
-        <a-button type="primary" :loading="savingRule" @click="submitRule">新增面额规则</a-button>
+        <a-button type="primary" class="form-submit" :loading="savingRule" @click="submitRule">新增面额规则</a-button>
       </div>
-      <a-table :columns="ruleColumns" :data-source="ruleList" row-key="id" :pagination="false" style="margin-top: 16px" />
+      <a-table :columns="ruleColumns" :data-source="ruleList" row-key="id" :pagination="false" :scroll="{ x: 680 }" class="inner-table" />
     </a-card>
   </div>
 </template>
@@ -350,7 +352,139 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.page { display: flex; flex-direction: column; gap: 16px; }
-.toolbar, .form-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.block { border-radius: 16px; }
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.form-row {
+  display: flex;
+  gap: 10px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.agent-select,
+.control-lg {
+  width: 260px;
+  max-width: 100%;
+}
+
+.control-md {
+  width: 210px;
+  max-width: 100%;
+}
+
+.control-sm {
+  width: 160px;
+  max-width: 100%;
+}
+
+.limit-input {
+  width: 100%;
+  max-width: 160px;
+}
+
+.block {
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.agent-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  border-radius: var(--ios-radius-inner, 12px);
+  color: var(--ios-label-secondary, #48484a);
+  font-size: 13.5px;
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: var(--ios-label-primary, #1c1c1e);
+    font-weight: 600;
+  }
+}
+
+.block-alert {
+  margin: 0 0 16px;
+}
+
+.card-desc {
+  margin: 0 0 14px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.inner-table {
+  margin-top: 16px;
+}
+
+.daily-limit-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.num-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .toolbar {
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .agent-select,
+  .control-sm,
+  .control-md,
+  .control-lg,
+  .form-submit {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .agent-summary-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: 13px;
+  }
+
+  .num-value {
+    white-space: normal;
+  }
+
+  .daily-limit-actions {
+    justify-content: stretch;
+  }
+}
 </style>

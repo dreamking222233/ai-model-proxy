@@ -1,23 +1,25 @@
 <template>
   <div class="payment-order-page">
-    <div class="page-header">
+    <div class="page-header ios-page-header">
       <div>
         <h2>支付明细</h2>
         <p>查看平台直营用户与代理站用户的全部线上充值订单明细。</p>
       </div>
-      <a-button icon="reload" :loading="loading" @click="fetchList">刷新</a-button>
+      <a-button icon="reload" class="header-refresh-btn" :loading="loading" @click="fetchList">刷新</a-button>
     </div>
 
-    <a-row :gutter="[16, 16]" class="stat-row">
-      <a-col v-for="card in statCards" :key="card.title" :xs="12" :sm="12" :xl="6">
-        <div class="stat-card" :class="card.class">
-          <span class="stat-label">{{ card.title }}</span>
-          <strong class="stat-value">{{ card.value }}</strong>
-          <small class="stat-desc">{{ card.desc }}</small>
-        </div>
-      </a-col>
-    </a-row>
-    <p class="stat-hint">{{ summaryHint }}</p>
+    <div class="stats-section">
+      <a-row :gutter="[16, 16]" class="stat-row">
+        <a-col v-for="card in statCards" :key="card.title" :xs="12" :sm="12" :xl="6">
+          <div class="stat-card" :class="card.class">
+            <span class="stat-label">{{ card.title }}</span>
+            <strong class="stat-value">{{ card.value }}</strong>
+            <small class="stat-desc">{{ card.desc }}</small>
+          </div>
+        </a-col>
+      </a-row>
+      <p class="stat-hint">{{ summaryHint }}</p>
+    </div>
 
     <a-card :bordered="false" class="table-card">
       <div class="toolbar">
@@ -25,28 +27,28 @@
           v-model="filters.keyword"
           placeholder="搜索订单号、支付流水号、用户名、代理名、域名"
           allowClear
-          style="width: 340px"
+          class="filter-item filter-keyword"
           @search="handleSearch"
         />
-        <a-select v-model="filters.time_field" placeholder="时间字段" style="width: 170px" @change="handleSearch">
+        <a-select v-model="filters.time_field" placeholder="时间字段" class="filter-item filter-time" @change="handleSearch">
           <a-select-option value="created_at">创建时间(北京)</a-select-option>
           <a-select-option value="paid_at">支付时间(北京)</a-select-option>
         </a-select>
-        <a-range-picker :value="dateRange" format="YYYY-MM-DD" @change="handleDateChange" />
-        <a-select v-model="filters.site_scope" allowClear placeholder="客户类型" style="width: 140px" @change="handleSearch">
+        <a-range-picker :value="dateRange" format="YYYY-MM-DD" class="filter-item filter-range" @change="handleDateChange" />
+        <a-select v-model="filters.site_scope" allowClear placeholder="客户类型" class="filter-item filter-select" @change="handleSearch">
           <a-select-option value="platform">直属用户</a-select-option>
           <a-select-option value="agent">代理客户</a-select-option>
         </a-select>
-        <a-select v-model="filters.payment_channel" allowClear placeholder="支付平台" style="width: 140px" @change="handleSearch">
+        <a-select v-model="filters.payment_channel" allowClear placeholder="支付平台" class="filter-item filter-select" @change="handleSearch">
           <a-select-option value="alipay">支付宝</a-select-option>
           <a-select-option value="wechat">微信</a-select-option>
         </a-select>
-        <a-select v-model="filters.recharge_type" allowClear placeholder="充值类型" style="width: 140px" @change="handleSearch">
+        <a-select v-model="filters.recharge_type" allowClear placeholder="充值类型" class="filter-item filter-select" @change="handleSearch">
           <a-select-option value="balance">余额</a-select-option>
           <a-select-option value="image_credit">图片积分</a-select-option>
           <a-select-option value="subscription">套餐</a-select-option>
         </a-select>
-        <a-select v-model="filters.status" allowClear placeholder="订单状态" style="width: 140px" @change="handleSearch">
+        <a-select v-model="filters.status" allowClear placeholder="订单状态" class="filter-item filter-select" @change="handleSearch">
           <a-select-option value="pending">待支付</a-select-option>
           <a-select-option value="paid">已支付</a-select-option>
           <a-select-option value="closed">已关闭</a-select-option>
@@ -56,17 +58,17 @@
           v-model="filters.agent_keyword"
           allowClear
           placeholder="归属代理名称/编码/域名"
-          style="width: 220px"
+          class="filter-item filter-agent"
           @pressEnter="handleSearch"
         />
         <a-input
           v-model="filters.source_host"
           allowClear
           placeholder="来源域名"
-          style="width: 180px"
+          class="filter-item filter-host"
           @pressEnter="handleSearch"
         />
-        <a-button @click="resetFilters">重置筛选</a-button>
+        <a-button class="filter-item filter-reset" @click="resetFilters">重置筛选</a-button>
       </div>
 
       <a-table
@@ -76,7 +78,7 @@
         :pagination="pagination"
         row-key="order_no"
         @change="handleTableChange"
-        :scroll="{ x: 1920 }"
+        :scroll="{ x: 2200 }"
       >
         <template slot="paymentChannel" slot-scope="text, record">
           <a-tag :color="record.payment_channel === 'alipay' ? 'blue' : 'green'">
@@ -357,124 +359,272 @@ export default {
 
 <style lang="less" scoped>
 .payment-order-page {
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .page-header {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
 
   h2 {
-    margin-bottom: 6px;
+    margin: 0;
+    color: var(--ios-label-primary, #1c1c1e);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
   }
 
   p {
-    margin: 0;
-    color: rgba(0, 0, 0, 0.45);
+    margin: 4px 0 0;
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-size: 13px;
+    line-height: 1.5;
   }
+}
+
+.stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .stat-row {
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .stat-card {
-  min-height: 118px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 6px;
-  overflow: hidden;
+  min-height: 108px;
+  padding: 16px 18px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
   .stat-label {
-    color: #64748b;
-    font-size: 13px;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-size: 12.5px;
+    font-weight: 500;
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ios-label-quaternary, #8e8e93);
+      flex-shrink: 0;
+    }
   }
 
   .stat-value {
-    color: #0f172a;
-    font-size: 26px;
-    font-weight: 800;
+    color: var(--ios-label-primary, #1c1c1e);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
   .stat-desc {
-    color: #94a3b8;
+    color: var(--ios-label-quaternary, #8e8e93);
     font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
-  &.stat-paid .stat-value {
-    color: #047857;
+  &.stat-paid {
+    .stat-label::before {
+      background: var(--ios-green-dot, #34c759);
+    }
+
+    .stat-value {
+      color: var(--ios-green, #248a3d);
+    }
   }
 
-  &.stat-count .stat-value {
-    color: #1d4ed8;
+  &.stat-count {
+    .stat-label::before {
+      background: var(--ios-blue, #007aff);
+    }
+
+    .stat-value {
+      color: var(--ios-blue, #007aff);
+    }
   }
 
-  &.stat-pending .stat-value {
-    color: #c2410c;
+  &.stat-pending {
+    .stat-label::before {
+      background: var(--ios-orange-dot, #ff9500);
+    }
+
+    .stat-value {
+      color: var(--ios-orange, #c96a00);
+    }
   }
 
-  &.stat-income .stat-value {
-    color: #7c3aed;
+  &.stat-income {
+    .stat-label::before {
+      background: var(--ios-indigo, #5856d6);
+    }
+
+    .stat-value {
+      color: var(--ios-indigo, #5856d6);
+    }
   }
 }
 
 .stat-hint {
-  margin: 0 0 16px;
-  color: #94a3b8;
+  margin: 0;
+  padding: 0 2px;
+  color: var(--ios-label-quaternary, #8e8e93);
   font-size: 12px;
+  line-height: 1.5;
 }
 
 .table-card {
-  border-radius: 18px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 }
 
 .toolbar {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: center;
   margin-bottom: 16px;
+}
+
+.filter-item {
+  width: 100%;
+  min-width: 0;
+}
+
+.filter-keyword {
+  grid-column: span 5;
+}
+
+.filter-time {
+  grid-column: span 3;
+}
+
+.filter-range {
+  grid-column: span 4;
+}
+
+.filter-select {
+  grid-column: span 3;
+}
+
+.filter-agent {
+  grid-column: span 5;
+}
+
+.filter-host {
+  grid-column: span 4;
+}
+
+.filter-reset {
+  grid-column: span 3;
+}
+
+.payment-order-page /deep/ .ant-calendar-picker {
+  width: 100%;
+  min-width: 0;
+}
+
+.payment-order-page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
 }
 
 .stack-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.5;
+  gap: 2px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 
   small {
-    color: rgba(0, 0, 0, 0.45);
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-size: 12px;
   }
 }
 
-@media (max-width: 767px) {
-  .payment-order-page {
-    padding: 12px 0;
+@media (max-width: 1080px) {
+  .toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-keyword,
+  .filter-range {
+    grid-column: 1 / -1;
+  }
+
+  .filter-time,
+  .filter-select,
+  .filter-agent,
+  .filter-host,
+  .filter-reset {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+
+    h2 {
+      font-size: 20px;
+    }
+  }
+
+  .header-refresh-btn {
+    align-self: flex-start;
   }
 
   .stat-card {
-    min-height: 104px;
-    padding: 14px;
+    min-height: 98px;
+    padding: 13px 14px;
+    border-radius: 16px;
 
     .stat-value {
-      font-size: 20px;
+      font-size: 19px;
     }
+  }
 
-    .stat-desc {
-      white-space: normal;
-    }
+  .table-card {
+    border-radius: 16px;
+  }
+
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .filter-keyword,
+  .filter-time,
+  .filter-range,
+  .filter-select,
+  .filter-agent,
+  .filter-host,
+  .filter-reset {
+    grid-column: 1 / -1;
   }
 }
 </style>

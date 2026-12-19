@@ -1,6 +1,6 @@
 <template>
   <div class="channel-manage-page">
-    <!-- Top bar with gradient background -->
+    <!-- Top toolbar -->
     <div class="table-toolbar">
       <div class="toolbar-left">
         <a-input-search
@@ -79,7 +79,7 @@
       :row-selection="{ selectedRowKeys: selectedRowKeys, onChange: onSelectChange }"
       row-key="id"
       class="channel-table"
-      :scroll="{ x: 1500 }"
+      :scroll="{ x: 1880 }"
       @change="handleTableChange"
     >
       <template slot="protocol_type" slot-scope="text">
@@ -257,7 +257,7 @@
     <!-- Empty state -->
     <div v-else class="empty-state">
       <div class="empty-illustration">
-        <a-icon type="inbox" style="font-size: 64px; color: #d9d9d9;" />
+        <a-icon type="inbox" class="empty-icon" />
       </div>
       <p class="empty-text">暂无渠道数据</p>
       <a-button type="primary" @click="handleAdd">
@@ -266,15 +266,15 @@
       </a-button>
     </div>
 
-    <!-- Create/Edit Modal with animation -->
+    <!-- Create/Edit Modal -->
     <a-modal
       :title="modalTitle"
       :visible="modalVisible"
       :confirm-loading="modalLoading"
+      :body-style="modalBodyStyle"
       @ok="handleModalOk"
       @cancel="handleModalCancel"
       :width="modalWidth"
-      :class="{ 'modal-enter': modalVisible }"
       class="channel-modal"
     >
       <a-form layout="vertical" ref="channelForm">
@@ -459,28 +459,28 @@ export default {
         showTotal: total => `共 ${total} 条`
       },
       columns: [
-        { title: 'ID', dataIndex: 'id', key: 'id', width: 60 },
-        { title: '名称', dataIndex: 'name', key: 'name' },
-        { title: '基础 URL', dataIndex: 'base_url', key: 'base_url', ellipsis: true },
+        { title: 'ID', dataIndex: 'id', key: 'id', width: 68 },
+        { title: '名称', dataIndex: 'name', key: 'name', width: 210 },
+        { title: '基础 URL', dataIndex: 'base_url', key: 'base_url', width: 240, ellipsis: true },
         {
           title: '协议',
           dataIndex: 'protocol_type',
           key: 'protocol_type',
-          width: 100,
+          width: 110,
           scopedSlots: { customRender: 'protocol_type' }
         },
         {
           title: '渠道类型',
           dataIndex: 'provider_variant',
           key: 'provider_variant',
-          width: 170,
+          width: 150,
           scopedSlots: { customRender: 'provider_variant' }
         },
         {
           title: '分辨率能力',
           dataIndex: 'supported_image_sizes',
           key: 'supported_image_sizes',
-          width: 180,
+          width: 200,
           scopedSlots: { customRender: 'supported_image_sizes' }
         },
         {
@@ -495,41 +495,41 @@ export default {
           title: '状态',
           dataIndex: 'enabled',
           key: 'enabled',
-          width: 100,
+          width: 96,
           scopedSlots: { customRender: 'enabled' }
         },
         {
           title: '健康监控',
           dataIndex: 'health_check_enabled',
           key: 'health_check_enabled',
-          width: 110,
+          width: 108,
           scopedSlots: { customRender: 'health_check_enabled' }
         },
         {
           title: '文本处理',
           dataIndex: 'passthrough_enabled',
           key: 'passthrough_enabled',
-          width: 110,
+          width: 108,
           scopedSlots: { customRender: 'passthrough_enabled' }
         },
         {
           title: '健康状态',
           dataIndex: 'is_healthy',
           key: 'health',
-          width: 120,
+          width: 108,
           scopedSlots: { customRender: 'health' }
         },
         {
           title: '健康分数',
           dataIndex: 'health_score',
           key: 'healthScore',
-          width: 100,
+          width: 92,
           scopedSlots: { customRender: 'healthScore' }
         },
         {
           title: '操作',
           key: 'action',
-          width: 140,
+          width: 130,
           scopedSlots: { customRender: 'action' }
         }
       ],
@@ -565,6 +565,13 @@ export default {
     },
     modalWidth() {
       return this.isMobile ? 'calc(100vw - 24px)' : 600
+    },
+    modalBodyStyle() {
+      return {
+        maxHeight: this.isMobile ? 'calc(100vh - 160px)' : '70vh',
+        overflowY: 'auto',
+        WebkitOverflowScrolling: 'touch'
+      }
     },
     filteredChannelList() {
       if (this.filterStatus === 'all') {
@@ -931,211 +938,132 @@ export default {
 
 <style lang="less" scoped>
 .channel-manage-page {
-  min-height: calc(100vh - 120px);
+  padding: 0;
 
-  // Toolbar with gradient background
+  // Toolbar: iOS optical porcelain glass
   .table-toolbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     margin-bottom: 16px;
-    padding: 20px 24px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
-    transition: all 0.3s ease;
-
-    &:hover {
-      box-shadow: 0 6px 28px rgba(102, 126, 234, 0.4);
-      transform: translateY(-2px);
-    }
+    padding: 14px 16px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
     .toolbar-left {
       display: flex;
       align-items: center;
-      gap: 16px;
-      flex: 1;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      flex: 1 1 auto;
+      min-width: 0;
     }
 
     .toolbar-right {
       display: flex;
-      gap: 12px;
-    }
-
-    // Search input with focus animation
-    .search-input {
-      width: 320px;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-      /deep/ .ant-input {
-        border-radius: 8px;
-        border: 2px solid transparent;
-        transition: all 0.3s ease;
-
-        &:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-          transform: scale(1.02);
-        }
-      }
-    }
-
-    // Quick filter buttons
-    .quick-filters {
-      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      width: 280px;
+      max-width: 100%;
+    }
+
+    // Quick filter segmented control
+    .quick-filters {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 3px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 10px;
 
       .filter-btn {
-        border-radius: 6px;
-        transition: all 0.3s ease;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        color: var(--ios-label-secondary, #48484a);
+        font-weight: 500;
+        padding: 0 12px;
+        transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 
-        &:hover {
-          background: rgba(255, 255, 255, 0.2);
-          transform: translateY(-2px);
+        &:hover,
+        &:focus {
+          color: var(--ios-blue, #007aff);
+          background: rgba(255, 255, 255, 0.55);
         }
 
         &.ant-btn-primary {
-          background: #fff;
-          color: #667eea;
-          border-color: #fff;
+          background: #ffffff;
+          color: var(--ios-blue, #007aff);
+          box-shadow: var(--ios-shadow-thumb);
           font-weight: 600;
         }
       }
     }
 
-    // Buttons with ripple effect
     .add-btn,
     .batch-btn {
-      border-radius: 8px;
-      font-weight: 500;
-      transition: all 0.3s ease;
-      position: relative;
-      overflow: hidden;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 0;
-        height: 0;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.5);
-        transform: translate(-50%, -50%);
-        transition: width 0.6s, height 0.6s;
-      }
-
-      &:active::before {
-        width: 300px;
-        height: 300px;
-      }
-
-      &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      }
-    }
-
-    .add-btn {
-      background: #fff;
-      color: #667eea;
-      border: none;
-
-      &:hover {
-        background: #fff;
-        color: #764ba2;
-      }
-    }
-
-    .batch-btn {
-      background: #ff4d4f;
-      border-color: #ff4d4f;
-
-      &:hover {
-        background: #ff7875;
-        border-color: #ff7875;
-      }
+      font-weight: 600;
     }
   }
 
   // Skeleton loading
   .skeleton-wrapper {
-    background: #fff;
-    padding: 24px;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    padding: 20px;
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
   }
 
-  // Table with hover effects
+  // Channel Table: optical porcelain glass
   .channel-table {
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
     overflow: hidden;
 
     /deep/ .ant-table {
+      background: transparent;
+
       .ant-table-thead > tr > th {
-        background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%);
+        background: rgba(242, 245, 250, 0.72);
         font-weight: 600;
-        color: #333;
-        border-bottom: 2px solid #e8e8e8;
+        color: var(--ios-label-tertiary, #6e6e73);
+        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
       }
 
-      .ant-table-tbody > tr {
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      .ant-table-tbody > tr > td {
+        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+        transition: background-color 0.14s ease;
+      }
 
-        &:hover {
-          background-color: rgba(102, 126, 234, 0.05) !important;
-          transform: scale(1.01);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        }
+      .ant-table-tbody > tr:hover > td {
+        background-color: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
       }
     }
 
-    // Protocol tags
+    /deep/ .ant-pagination {
+      margin: 14px 16px;
+    }
+
     .protocol-tag {
-      border-radius: 6px;
+      border-radius: 999px;
       font-weight: 500;
-      padding: 2px 12px;
-      transition: all 0.3s ease;
-
-      &:hover {
-        transform: scale(1.05);
-      }
+      padding: 0 9px;
     }
 
-    // Status tags with gradient
-    .status-tag {
-      border-radius: 6px;
-      font-weight: 500;
-      padding: 2px 12px;
-      border: none;
-      transition: all 0.3s ease;
-
-      &:hover {
-        transform: scale(1.05);
-      }
-
-      &[color="green"] {
-        background: linear-gradient(135deg, #52c41a 0%, #73d13d 100%);
-        color: #fff;
-        box-shadow: 0 2px 8px rgba(82, 196, 26, 0.3);
-      }
-
-      &[color="red"] {
-        background: linear-gradient(135deg, #f5222d 0%, #ff4d4f 100%);
-        color: #fff;
-        box-shadow: 0 2px 8px rgba(245, 34, 45, 0.3);
-      }
-    }
-
-    // Health badge with pulse animation
     .pulse-badge {
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-
       /deep/ .ant-badge-status-dot {
         width: 8px;
         height: 8px;
@@ -1144,50 +1072,62 @@ export default {
 
     // Health score colors
     .score-high {
-      color: #52c41a;
+      color: var(--ios-green, #248a3d);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .score-medium {
-      color: #faad14;
+      color: var(--ios-orange, #c96a00);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .score-low {
-      color: #f5222d;
+      color: var(--ios-red, #d70015);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .size-capabilities {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 4px;
+      align-items: center;
+
+      /deep/ .ant-tag {
+        margin-right: 0;
+        font-size: 11.5px;
+        padding: 0 7px;
+        line-height: 20px;
+      }
     }
 
     .channel-status-switch {
       display: flex;
       align-items: center;
-      min-height: 32px;
+      min-height: 28px;
     }
 
     .muted-text {
-      color: #8c8c8c;
+      color: var(--ios-label-quaternary, #8e8e93);
     }
 
     // Action links
     .action-link {
-      transition: all 0.3s ease;
+      color: var(--ios-blue, #007aff);
       font-weight: 500;
+      transition: opacity 0.14s ease;
 
       &:hover {
-        transform: scale(1.1);
+        opacity: 0.78;
       }
 
       &.danger {
-        color: #f5222d;
+        color: var(--ios-red, #d70015);
 
         &:hover {
-          color: #ff4d4f;
+          opacity: 0.78;
         }
       }
     }
@@ -1200,162 +1140,56 @@ export default {
   // Empty state
   .empty-state {
     text-align: center;
-    padding: 80px 20px;
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 64px 20px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
     .empty-illustration {
-      margin-bottom: 24px;
-      animation: float 3s ease-in-out infinite;
+      margin-bottom: 16px;
+    }
+
+    .empty-icon {
+      font-size: 56px;
+      color: var(--ios-label-quaternary, #8e8e93);
     }
 
     .empty-text {
-      font-size: 16px;
-      color: #8c8c8c;
-      margin-bottom: 24px;
+      font-size: 15px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      margin-bottom: 18px;
     }
   }
 
-  // Modal with animation
-  .channel-modal {
-    /deep/ .ant-modal-content {
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-    }
-
-    /deep/ .ant-modal-header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border-bottom: none;
-      padding: 20px 24px;
-
-      .ant-modal-title {
-        color: #fff;
-        font-size: 18px;
-        font-weight: 600;
-      }
-    }
-
-    /deep/ .ant-modal-close {
-      color: #fff;
-
-      &:hover {
-        color: rgba(255, 255, 255, 0.8);
-      }
-    }
-
-    /deep/ .ant-modal-body {
-      padding: 24px;
-      max-height: 70vh;
-      overflow-y: auto;
-    }
-
-    /deep/ .ant-modal-footer {
-      border-top: 1px solid #f0f0f0;
-      padding: 16px 24px;
-
-      .ant-btn {
-        border-radius: 8px;
-        font-weight: 500;
-        transition: all 0.3s ease;
-
-        &:hover {
-          transform: translateY(-2px);
-        }
-      }
-
-      .ant-btn-primary {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border: none;
-
-        &:hover {
-          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        }
-      }
-    }
-
-    // Form inputs with enhanced styling
-    .form-input,
-    .form-select,
-    .form-input-number,
-    .form-textarea {
-      /deep/ .ant-input,
-      /deep/ .ant-select-selection,
-      /deep/ .ant-input-number,
-      /deep/ textarea {
-        border-radius: 8px;
-        border: 2px solid #e8e8e8;
-        transition: all 0.3s ease;
-
-        &:focus,
-        &:hover {
-          border-color: #667eea;
-          box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-        }
-      }
-    }
-
-    .form-switch {
-      /deep/ .ant-switch-checked {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      }
-    }
-
-    .form-hint {
-      color: #8c8c8c;
-      font-size: 12px;
-      margin-top: 8px;
-      line-height: 1.5;
-    }
-  }
-
-  // Success animation overlay
+  // Success feedback overlay
   .success-overlay {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.3);
+    background: rgba(15, 23, 42, 0.18);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 9999;
 
     .success-checkmark {
-      font-size: 80px;
-      color: #52c41a;
-      animation: scaleIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-  }
-
-  // Animations
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
-    }
-  }
-
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-10px);
+      font-size: 72px;
+      color: var(--ios-green-dot, #34c759);
+      animation: scaleIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
   }
 
   @keyframes scaleIn {
     0% {
-      transform: scale(0);
+      transform: scale(0.4);
       opacity: 0;
     }
-    50% {
-      transform: scale(1.2);
+    70% {
+      transform: scale(1.06);
+      opacity: 1;
     }
     100% {
       transform: scale(1);
@@ -1363,26 +1197,9 @@ export default {
     }
   }
 
-  // Modal enter animation
-  .modal-enter {
-    animation: modalSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  @keyframes modalSlideIn {
-    0% {
-      opacity: 0;
-      transform: translateY(-20px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  // Success fade transition
   .success-fade-enter-active,
   .success-fade-leave-active {
-    transition: opacity 0.3s ease;
+    transition: opacity 0.2s ease;
   }
 
   .success-fade-enter,
@@ -1391,19 +1208,13 @@ export default {
   }
 
   @media (max-width: 768px) {
-    min-height: calc(100vh - 80px);
-
     .table-toolbar {
       flex-direction: column;
       align-items: stretch;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
       padding: 14px;
-      border-radius: 10px;
-
-      &:hover {
-        transform: none;
-      }
+      border-radius: 16px;
 
       .toolbar-left,
       .toolbar-right {
@@ -1417,8 +1228,14 @@ export default {
       }
 
       .toolbar-right {
-        justify-content: flex-end;
+        display: flex;
         flex-wrap: wrap;
+        gap: 8px;
+
+        .add-btn,
+        .batch-btn {
+          flex: 1 1 140px;
+        }
       }
 
       .search-input {
@@ -1426,12 +1243,15 @@ export default {
       }
 
       .quick-filters {
-        flex-wrap: wrap;
-        gap: 6px;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        width: 100%;
+        gap: 4px;
 
         .filter-btn {
-          flex: 1 1 calc(50% - 6px);
           min-width: 0;
+          padding: 0 4px;
+          font-size: 12.5px;
         }
       }
     }
@@ -1443,11 +1263,11 @@ export default {
     }
 
     .mobile-channel-card {
-      background: #fff;
-      border: 1px solid #edf0f5;
-      border-radius: 8px;
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      border-radius: 16px;
       padding: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
     }
 
     .mobile-card-header {
@@ -1462,7 +1282,7 @@ export default {
     }
 
     .mobile-channel-name {
-      color: #1f2937;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 15px;
       font-weight: 600;
       line-height: 1.35;
@@ -1470,26 +1290,38 @@ export default {
     }
 
     .mobile-channel-id {
-      color: #8c8c8c;
+      color: var(--ios-label-quaternary, #8e8e93);
       font-size: 12px;
+      font-family: var(--ios-font-mono);
+      font-variant-numeric: tabular-nums;
       margin-top: 2px;
     }
 
     .mobile-card-actions {
       display: flex;
       flex-shrink: 0;
-      gap: 10px;
+      gap: 12px;
+      font-size: 13px;
       font-weight: 500;
+
+      a {
+        color: var(--ios-blue, #007aff);
+      }
+
+      .danger {
+        color: var(--ios-red, #d70015);
+      }
     }
 
     .mobile-base-url {
       margin-top: 10px;
       padding: 8px 10px;
-      color: #5f6b7a;
+      color: var(--ios-label-secondary, #48484a);
       font-size: 12px;
-      line-height: 1.5;
-      background: #f8fafc;
-      border-radius: 6px;
+      font-family: var(--ios-font-mono);
+      line-height: 1.45;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 10px;
       overflow-wrap: anywhere;
     }
 
@@ -1512,7 +1344,7 @@ export default {
       gap: 10px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
     }
 
     .mobile-field {
@@ -1520,12 +1352,13 @@ export default {
       flex-direction: column;
       gap: 4px;
       min-width: 0;
-      color: #262626;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
     }
 
     .mobile-field-label {
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
     }
 
@@ -1533,34 +1366,47 @@ export default {
       align-items: flex-start;
     }
 
+    .score-high {
+      color: var(--ios-green, #248a3d);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-medium {
+      color: var(--ios-orange, #c96a00);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-low {
+      color: var(--ios-red, #d70015);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
     .mobile-pagination {
       display: flex;
       justify-content: center;
       margin-top: 4px;
-      padding: 12px 0 2px;
+      padding: 8px 0 2px;
     }
 
     .empty-state {
       padding: 48px 16px;
-      border-radius: 8px;
-    }
-
-    .channel-modal {
-      /deep/ .ant-modal {
-        max-width: calc(100vw - 24px);
-        margin: 12px auto;
-      }
-
-      /deep/ .ant-modal-body {
-        padding: 16px;
-        max-height: calc(100vh - 180px);
-      }
-
-      /deep/ .ant-modal-header,
-      /deep/ .ant-modal-footer {
-        padding: 14px 16px;
-      }
+      border-radius: 16px;
     }
   }
+}
+
+/* 弹窗内部表单样式（置顶于 scoped 根级以兼容 AntD Modal 挂载至 body 的节点） */
+.form-hint {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.form-input-number {
+  width: 100%;
 }
 </style>

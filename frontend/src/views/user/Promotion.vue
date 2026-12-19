@@ -3,11 +3,11 @@
     <div class="summary-grid">
       <div class="summary-item">
         <div class="summary-icon"><a-icon type="link" /></div>
-        <div>
+        <div class="summary-body">
           <div class="summary-label">推广注册链接</div>
           <div class="link-row">
-            <a-input :value="overview.invite_url || '-'" read-only />
-            <a-button type="primary" icon="copy" :disabled="!overview.invite_url" @click="copyLink">复制</a-button>
+            <a-input class="link-input" :value="overview.invite_url || '-'" read-only />
+            <a-button type="primary" icon="copy" class="copy-btn" :disabled="!overview.invite_url" @click="copyLink">复制</a-button>
           </div>
         </div>
       </div>
@@ -43,7 +43,7 @@
         :data-source="records"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 980 }"
+        :scroll="{ x: 1100 }"
         @change="handleTableChange"
       >
         <template slot="userInfo" slot-scope="text, record">
@@ -58,16 +58,16 @@
           </a-tag>
         </template>
         <template slot="money" slot-scope="text">
-          ￥{{ formatMoney(text) }}
+          <span class="tnum-cell">￥{{ formatMoney(text) }}</span>
         </template>
         <template slot="usd" slot-scope="text">
-          $ {{ formatUsd(text) }}
+          <span class="tnum-cell">$ {{ formatUsd(text) }}</span>
         </template>
         <template slot="credits" slot-scope="text">
-          {{ formatCredits(text) }}
+          <span class="tnum-cell">{{ formatCredits(text) }}</span>
         </template>
         <template slot="time" slot-scope="text">
-          {{ formatTime(text) }}
+          <span class="time-cell">{{ formatTime(text) }}</span>
         </template>
       </a-table>
     </a-card>
@@ -176,27 +176,38 @@ export default {
 .promotion-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding: 0;
 }
+
 .summary-grid {
   display: grid;
-  grid-template-columns: 2fr repeat(4, minmax(140px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(260px, 2fr) repeat(4, minmax(120px, 1fr));
+  gap: 14px;
 }
+
 .summary-item,
 .metric-item,
 .table-panel {
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 }
+
 .summary-item {
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px;
+  padding: 18px 20px;
 }
+
+.summary-body {
+  flex: 1;
+  min-width: 0;
+}
+
 .summary-icon {
   width: 44px;
   height: 44px;
@@ -204,72 +215,182 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  color: #1d4ed8;
-  background: #eff6ff;
-  font-size: 22px;
+  border-radius: 12px;
+  color: var(--ios-blue, #007aff);
+  background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+  font-size: 20px;
 }
+
 .summary-label,
 .metric-item span,
 .toolbar-subtitle {
-  color: #64748b;
+  color: var(--ios-label-tertiary, #6e6e73);
   font-size: 13px;
 }
+
+.summary-label {
+  font-weight: 500;
+}
+
 .link-row {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-top: 8px;
   min-width: 0;
 }
+
+.link-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ios-font-mono);
+  font-size: 12.5px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+}
+
+.copy-btn {
+  flex-shrink: 0;
+}
+
 .metric-item {
-  padding: 18px;
+  min-width: 0;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+
+  span {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  strong {
+    color: var(--ios-label-primary, #1c1c1e);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
 }
-.metric-item strong {
-  color: #0f172a;
-  font-size: 24px;
-  line-height: 1.2;
-}
-.metric-item.green strong { color: #16a34a; }
-.metric-item.blue strong { color: #2563eb; }
-.metric-item.cyan strong { color: #0891b2; }
+
+.metric-item.green strong { color: var(--ios-green, #248a3d); }
+.metric-item.blue strong { color: var(--ios-blue, #007aff); }
+.metric-item.cyan strong { color: var(--ios-indigo, #5856d6); }
+
 .table-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 }
+
 .toolbar-title {
   font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--ios-label-primary, #1c1c1e);
+  letter-spacing: -0.01em;
 }
+
+.toolbar-subtitle {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
 .stack-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-.stack-text small {
-  color: #64748b;
-}
-@media (max-width: 1200px) {
-  .summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+
+  strong {
+    color: var(--ios-label-primary, #1c1c1e);
+    font-weight: 600;
   }
+
+  small {
+    color: var(--ios-label-tertiary, #6e6e73);
+    word-break: break-all;
+  }
+}
+
+.tnum-cell,
+.time-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.time-cell {
+  color: var(--ios-label-tertiary, #6e6e73);
+}
+
+@media (max-width: 1280px) {
+  .summary-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .summary-item {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 640px) {
+
+@media (max-width: 768px) {
   .summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
+
+  .summary-item,
+  .metric-item,
+  .table-panel {
+    border-radius: 16px;
+  }
+
+  .summary-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .summary-icon {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    font-size: 17px;
+  }
+
+  .summary-body {
+    width: 100%;
+  }
+
+  .metric-item {
+    padding: 14px;
+
+    strong {
+      font-size: 18px;
+    }
+  }
+
+  .table-toolbar {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
   .link-row {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .copy-btn {
+    width: 100%;
   }
 }
 </style>

@@ -1,11 +1,11 @@
 <template>
   <div class="promotion-manage-page">
-    <div class="page-header">
+    <div class="page-header ios-page-header">
       <div>
         <h2>推广记录</h2>
         <p>查看直营站与代理站用户推广注册、充值返现记录。</p>
       </div>
-      <a-button icon="reload" :loading="loadingRelations || loadingRewards" @click="refreshAll">刷新</a-button>
+      <a-button icon="reload" class="header-refresh-btn" :loading="loadingRelations || loadingRewards" @click="refreshAll">刷新</a-button>
     </div>
 
     <div class="summary-grid">
@@ -27,17 +27,17 @@
       <a-tabs v-model="activeTab">
         <a-tab-pane key="relations" tab="推广关系">
           <div class="toolbar">
-            <a-input-search v-model="relationFilters.keyword" allowClear placeholder="搜索推广人/被推广人/邀请码" style="width: 280px" @search="handleRelationSearch" />
-            <a-select v-model="relationFilters.site_scope" allowClear placeholder="站点类型" style="width: 130px" @change="handleRelationSearch">
+            <a-input-search v-model="relationFilters.keyword" allowClear placeholder="搜索推广人/被推广人/邀请码" class="filter-keyword" @search="handleRelationSearch" />
+            <a-select v-model="relationFilters.site_scope" allowClear placeholder="站点类型" class="filter-select" @change="handleRelationSearch">
               <a-select-option value="platform">直营站</a-select-option>
               <a-select-option value="agent">代理站</a-select-option>
             </a-select>
-            <a-select v-model="relationFilters.has_recharged" allowClear placeholder="充值状态" style="width: 130px" @change="handleRelationSearch">
+            <a-select v-model="relationFilters.has_recharged" allowClear placeholder="充值状态" class="filter-select" @change="handleRelationSearch">
               <a-select-option value="yes">已充值</a-select-option>
               <a-select-option value="no">未充值</a-select-option>
             </a-select>
-            <a-input v-model="relationFilters.agent_id" allowClear placeholder="代理ID，直营填0" style="width: 140px" @pressEnter="handleRelationSearch" />
-            <a-button type="primary" icon="link" @click="openManualBind">手动绑定</a-button>
+            <a-input v-model="relationFilters.agent_id" allowClear placeholder="代理ID，直营填0" class="filter-agent" @pressEnter="handleRelationSearch" />
+            <a-button type="primary" icon="link" class="filter-action" @click="openManualBind">手动绑定</a-button>
           </div>
           <a-table
             row-key="relation_id"
@@ -45,7 +45,7 @@
             :data-source="relations"
             :loading="loadingRelations"
             :pagination="relationPagination"
-            :scroll="{ x: 1380 }"
+            :scroll="{ x: 1590 }"
             @change="handleRelationTableChange"
           >
             <template slot="promoter" slot-scope="text, record"><div class="stack-text"><strong>{{ record.promoter_username }}</strong><small>{{ record.promoter_email }}</small></div></template>
@@ -60,16 +60,16 @@
         </a-tab-pane>
         <a-tab-pane key="rewards" tab="返现明细">
           <div class="toolbar">
-            <a-input-search v-model="rewardFilters.keyword" allowClear placeholder="搜索订单号/用户/邀请码" style="width: 280px" @search="handleRewardSearch" />
-            <a-select v-model="rewardFilters.reward_asset_type" allowClear placeholder="返现资产" style="width: 130px" @change="handleRewardSearch">
+            <a-input-search v-model="rewardFilters.keyword" allowClear placeholder="搜索订单号/用户/邀请码" class="filter-keyword" @search="handleRewardSearch" />
+            <a-select v-model="rewardFilters.reward_asset_type" allowClear placeholder="返现资产" class="filter-select" @change="handleRewardSearch">
               <a-select-option value="balance">余额</a-select-option>
               <a-select-option value="image_credit">图片积分</a-select-option>
             </a-select>
-            <a-select v-model="rewardFilters.recharge_type" allowClear placeholder="充值类型" style="width: 130px" @change="handleRewardSearch">
+            <a-select v-model="rewardFilters.recharge_type" allowClear placeholder="充值类型" class="filter-select" @change="handleRewardSearch">
               <a-select-option value="balance">余额充值</a-select-option>
               <a-select-option value="image_credit">图片积分</a-select-option>
             </a-select>
-            <a-input v-model="rewardFilters.agent_id" allowClear placeholder="代理ID，直营填0" style="width: 140px" @pressEnter="handleRewardSearch" />
+            <a-input v-model="rewardFilters.agent_id" allowClear placeholder="代理ID，直营填0" class="filter-agent" @pressEnter="handleRewardSearch" />
           </div>
           <a-table
             row-key="id"
@@ -265,27 +265,165 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.promotion-manage-page { padding: 24px; }
-.page-header { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.page-header h2 { margin: 0; color: #0f172a; }
-.page-header p { margin: 6px 0 0; color: #64748b; }
-.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
-.summary-item {
-  background: #fff;
-  border-radius: 8px;
-  padding: 18px 20px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+.promotion-manage-page {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
 }
-.summary-item span { color: #64748b; font-size: 13px; }
-.summary-item strong { color: #0f172a; font-size: 24px; line-height: 1.2; }
-.table-card { border-radius: 8px; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08); }
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-.stack-text { display: flex; flex-direction: column; gap: 2px; }
-.stack-text small { color: #64748b; }
-@media (max-width: 960px) {
-  .summary-grid { grid-template-columns: 1fr; }
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.page-header h2 {
+  margin: 0;
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 98px;
+  padding: 16px 18px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.summary-item span {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.summary-item strong {
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.summary-item:last-child strong {
+  color: var(--ios-blue, #007aff);
+}
+
+.table-card {
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.filter-keyword {
+  width: 280px;
+  max-width: 100%;
+}
+
+.filter-select {
+  width: 136px;
+  max-width: 100%;
+}
+
+.filter-agent {
+  width: 150px;
+  max-width: 100%;
+}
+
+.stack-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack-text small {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12px;
+}
+
+.promotion-manage-page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-header h2 {
+    font-size: 20px;
+  }
+
+  .header-refresh-btn {
+    align-self: flex-start;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .summary-item {
+    min-height: 88px;
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+
+  .summary-item:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .summary-item strong {
+    font-size: 20px;
+  }
+
+  .table-card {
+    border-radius: 16px;
+  }
+
+  .filter-keyword,
+  .filter-select,
+  .filter-agent,
+  .filter-action {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 </style>

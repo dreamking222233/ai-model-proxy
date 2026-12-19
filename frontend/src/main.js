@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import Antd from 'ant-design-vue'
 import 'ant-design-vue/dist/antd.less'
+import './styles/ios-glass-theme.less'
 import './styles/request-detail-modal.less'
 import App from './App.vue'
 import router from './router'

@@ -1,19 +1,19 @@
 <template>
   <div class="agent-cash-page">
-    <div class="page-header">
+    <div class="page-header ios-page-header">
       <div>
         <h2>代理提现</h2>
         <p>这里管理的是代理站点在线充值形成的人民币现金余额，不是代理美元资产池。</p>
       </div>
-      <a-button icon="reload" :loading="loadingSummary || loadingOrders || loadingWithdrawals" @click="refreshAll">刷新</a-button>
+      <a-button icon="reload" class="header-refresh-btn" :loading="loadingSummary || loadingOrders || loadingWithdrawals" @click="refreshAll">刷新</a-button>
     </div>
 
     <a-card class="summary-card" :bordered="false">
       <div class="toolbar">
         <a-input-search
           v-model="keyword"
+          class="toolbar-search"
           placeholder="搜索代理名称、编码或域名"
-          style="width: 320px"
           allowClear
           @search="fetchSummary"
         />
@@ -24,7 +24,7 @@
         :loading="loadingSummary"
         :pagination="summaryPagination"
         row-key="agent_id"
-        :scroll="{ x: 1800 }"
+        :scroll="{ x: 1980 }"
         @change="handleSummaryTableChange"
       >
         <template slot="balance" slot-scope="text">
@@ -55,7 +55,7 @@
             :loading="loadingOrders"
             :pagination="orderPagination"
             row-key="order_no"
-            :scroll="{ x: 960 }"
+            :scroll="{ x: 1120 }"
             @change="handleOrderTableChange"
           >
             <template slot="amount" slot-scope="text, record">
@@ -93,6 +93,7 @@
             :loading="loadingWithdrawals"
             :pagination="withdrawalPagination"
             row-key="id"
+            :scroll="{ x: 760 }"
             @change="handleWithdrawalTableChange"
           >
             <template slot="amount" slot-scope="text">
@@ -409,29 +410,107 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.agent-cash-page { display: flex; flex-direction: column; gap: 16px; }
+.agent-cash-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .page-header {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  padding: 24px 28px;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 10% 20%, rgba(255,255,255,0.16), transparent 36%),
-    linear-gradient(135deg, #7c2d12 0%, #9a3412 48%, #1f2937 100%);
-  color: #fff;
-  box-shadow: 0 18px 38px rgba(154, 52, 18, 0.2);
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
 }
-.page-header h2 { margin: 0 0 8px; color: #fff; font-size: 28px; font-weight: 800; }
-.page-header p { margin: 0; color: rgba(255,255,255,0.8); }
+
+.page-header h2 {
+  margin: 0;
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .summary-card,
 .detail-card {
-  border-radius: 18px;
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 }
-.toolbar { margin-bottom: 16px; }
-.money-highlight { color: #9a3412; }
-.money-stack { display: flex; flex-direction: column; }
-.money-stack small { color: #0f766e; }
-.commission-text { color: #15803d; font-weight: 700; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.toolbar-search {
+  width: 320px;
+  max-width: 100%;
+}
+
+.money-highlight {
+  color: var(--ios-blue, #007aff);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-stack small {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12px;
+}
+
+.commission-text {
+  color: var(--ios-green, #248a3d);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-cash-page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-header h2 {
+    font-size: 20px;
+  }
+
+  .header-refresh-btn {
+    align-self: flex-start;
+  }
+
+  .toolbar-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .summary-card,
+  .detail-card {
+    border-radius: 16px;
+  }
+}
 </style>

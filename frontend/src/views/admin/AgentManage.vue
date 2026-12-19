@@ -1,8 +1,8 @@
 <template>
   <div class="page">
     <div class="toolbar">
-      <a-input-search v-model="keyword" placeholder="搜索代理编码/名称/域名" style="width: 320px" @search="fetchList" />
-      <a-button type="primary" @click="openCreate">新增代理</a-button>
+      <a-input-search v-model="keyword" class="toolbar-search" placeholder="搜索代理编码/名称/域名" @search="fetchList" />
+      <a-button type="primary" class="toolbar-btn" @click="openCreate">新增代理</a-button>
     </div>
     <a-table :columns="columns" :data-source="list" :pagination="pagination" row-key="id" :loading="loading" :scroll="{ x: 1450 }" @change="handleTableChange">
       <template slot="status" slot-scope="text">
@@ -18,10 +18,10 @@
         </div>
       </template>
       <template slot="balance" slot-scope="text">
-        $ {{ Number(text || 0).toFixed(4) }}
+        <span class="num-value">$ {{ Number(text || 0).toFixed(4) }}</span>
       </template>
       <template slot="imageCreditBalance" slot-scope="text">
-        {{ Number(text || 0).toFixed(3) }}
+        <span class="num-value">{{ Number(text || 0).toFixed(3) }}</span>
       </template>
       <template slot="apiBaseUrl" slot-scope="text">
         <a-tooltip :title="text || '-'">
@@ -307,23 +307,90 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.page { background: #fff; padding: 20px; border-radius: 16px; }
-.toolbar { display: flex; justify-content: space-between; margin-bottom: 16px; }
+.page {
+  padding: 18px 20px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar-search {
+  width: 320px;
+  max-width: 100%;
+}
+
 .field-tip {
   margin-top: 6px;
-  color: #8c8c8c;
+  color: var(--ios-label-quaternary, #8e8e93);
   font-size: 12px;
   line-height: 1.5;
 }
-.pricing-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.pricing-status small { color: #595959; white-space: nowrap; }
+
+.pricing-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.pricing-status small {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.num-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .api-base-value {
   display: inline-block;
   max-width: 248px;
   overflow: hidden;
-  font-family: monospace;
+  color: var(--ios-label-secondary, #48484a);
+  font-family: var(--ios-font-mono);
+  font-size: 12.5px;
   text-overflow: ellipsis;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+.page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .toolbar {
+    margin-bottom: 12px;
+  }
+
+  .toolbar-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .toolbar-btn {
+    width: 100%;
+  }
+
+  .api-base-value {
+    max-width: 200px;
+  }
 }
 </style>

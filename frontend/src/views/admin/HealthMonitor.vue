@@ -10,36 +10,32 @@
 
     <!-- Summary Cards -->
     <a-row :gutter="16" class="stat-row">
-      <a-col :xs="12" :sm="12" :md="6">
-        <a-card class="stat-card stat-card-1" :class="{ 'card-animate': cardAnimated }">
-          <div class="card-gradient card-gradient-1"></div>
+      <a-col :xs="12" :sm="12" :lg="6" class="stat-col">
+        <a-card class="stat-card">
           <div class="card-icon">
             <a-icon type="cloud-server" />
           </div>
           <a-statistic title="渠道总数" :value="healthList.length" />
         </a-card>
       </a-col>
-      <a-col :xs="12" :sm="12" :md="6">
-        <a-card class="stat-card stat-card-2" :class="{ 'card-animate': cardAnimated }">
-          <div class="card-gradient card-gradient-2"></div>
+      <a-col :xs="12" :sm="12" :lg="6" class="stat-col">
+        <a-card class="stat-card">
           <div class="card-icon card-icon-success">
             <a-icon type="check-circle" />
           </div>
-          <a-statistic title="健康渠道" :value="healthyCount" :value-style="{ color: '#52c41a' }" />
+          <a-statistic title="健康渠道" :value="healthyCount" :value-style="{ color: '#248a3d' }" />
         </a-card>
       </a-col>
-      <a-col :xs="12" :sm="12" :md="6">
-        <a-card class="stat-card stat-card-3" :class="{ 'card-animate': cardAnimated }">
-          <div class="card-gradient card-gradient-3"></div>
-          <div class="card-icon card-icon-warning" :class="{ 'pulse-animation': unhealthyCount > 0 }">
+      <a-col :xs="12" :sm="12" :lg="6" class="stat-col">
+        <a-card class="stat-card">
+          <div class="card-icon card-icon-warning">
             <a-icon type="warning" />
           </div>
-          <a-statistic title="异常渠道" :value="unhealthyCount" :value-style="{ color: unhealthyCount > 0 ? '#f5222d' : '#52c41a' }" />
+          <a-statistic title="异常渠道" :value="unhealthyCount" :value-style="{ color: unhealthyCount > 0 ? '#d70015' : '#248a3d' }" />
         </a-card>
       </a-col>
-      <a-col :xs="12" :sm="12" :md="6">
-        <a-card class="stat-card stat-card-4" :class="{ 'card-animate': cardAnimated }">
-          <div class="card-gradient card-gradient-4"></div>
+      <a-col :xs="12" :sm="12" :lg="6" class="stat-col">
+        <a-card class="stat-card">
           <div class="card-icon card-icon-heart">
             <a-icon type="heart" />
           </div>
@@ -52,19 +48,20 @@
     <a-card class="section-card" :bordered="false">
       <div class="section-header">
         <div class="section-title">
-          <a-icon type="dashboard" style="margin-right: 8px; color: #667eea;" />
+          <a-icon type="dashboard" class="section-title-icon" />
           渠道健康状态
         </div>
         <div class="header-actions">
-          <a-switch
-            v-model="autoRefresh"
-            @change="handleAutoRefreshChange"
-            style="margin-right: 12px;"
-          >
-            <a-icon slot="checkedChildren" type="sync" />
-            <a-icon slot="unCheckedChildren" type="pause" />
-          </a-switch>
-          <span class="auto-refresh-label">自动刷新</span>
+          <div class="auto-refresh-control">
+            <a-switch
+              v-model="autoRefresh"
+              @change="handleAutoRefreshChange"
+            >
+              <a-icon slot="checkedChildren" type="sync" />
+              <a-icon slot="unCheckedChildren" type="pause" />
+            </a-switch>
+            <span class="auto-refresh-label">自动刷新</span>
+          </div>
           <a-button
             type="primary"
             :loading="checkAllLoading"
@@ -79,7 +76,7 @@
 
       <!-- Empty State -->
       <div v-if="!healthLoading && healthList.length === 0" class="empty-state">
-        <a-icon type="inbox" style="font-size: 64px; color: #d9d9d9;" />
+        <a-icon type="inbox" class="empty-icon" />
         <p class="empty-text">暂无渠道数据</p>
         <p class="empty-hint">请先添加渠道配置</p>
       </div>
@@ -96,7 +93,7 @@
       >
         <template slot="channelName" slot-scope="text, record">
           <div class="channel-info">
-            <a-badge :status="record.is_healthy ? 'success' : 'error'" :class="{ 'status-pulse': !record.is_healthy }" />
+            <a-badge :status="record.is_healthy ? 'success' : 'error'" />
             <span class="channel-name">{{ text }}</span>
             <a-tag size="small" class="protocol-tag">{{ record.protocol_type }}</a-tag>
           </div>
@@ -136,7 +133,7 @@
         <template slot="failureCount" slot-scope="text">
           <a-badge
             :count="text || 0"
-            :number-style="text > 0 ? { backgroundColor: '#f5222d' } : { backgroundColor: '#d9d9d9', color: '#999' }"
+            :number-style="text > 0 ? { backgroundColor: '#ff3b30', color: '#fff' } : { backgroundColor: 'rgba(118, 118, 128, 0.16)', color: '#6e6e73', boxShadow: 'none' }"
             :overflow-count="99"
             show-zero
           />
@@ -179,7 +176,7 @@
         >
           <div class="mobile-card-header">
             <div class="mobile-channel-info">
-              <a-badge :status="record.is_healthy ? 'success' : 'error'" :class="{ 'status-pulse': !record.is_healthy }" />
+              <a-badge :status="record.is_healthy ? 'success' : 'error'" />
               <div class="mobile-channel-title">
                 <div class="mobile-channel-name">{{ record.channel_name || '-' }}</div>
                 <a-tag size="small" class="protocol-tag">{{ record.protocol_type || '-' }}</a-tag>
@@ -187,7 +184,7 @@
             </div>
             <a-badge
               :count="record.failure_count || 0"
-              :number-style="record.failure_count > 0 ? { backgroundColor: '#f5222d' } : { backgroundColor: '#d9d9d9', color: '#999' }"
+              :number-style="record.failure_count > 0 ? { backgroundColor: '#ff3b30', color: '#fff' } : { backgroundColor: 'rgba(118, 118, 128, 0.16)', color: '#6e6e73', boxShadow: 'none' }"
               :overflow-count="99"
               show-zero
             />
@@ -256,10 +253,10 @@
     </a-card>
 
     <!-- Health Logs Card -->
-    <a-card class="section-card" :bordered="false" style="margin-top: 20px;">
+    <a-card class="section-card section-card-logs" :bordered="false">
       <div class="section-header">
         <div class="section-title">
-          <a-icon type="file-text" style="margin-right: 8px; color: #667eea;" />
+          <a-icon type="file-text" class="section-title-icon" />
           检查日志
         </div>
         <a-select
@@ -513,20 +510,11 @@ export default {
     },
     getScoreGradient(score) {
       if (score >= 80) {
-        return {
-          '0%': '#52c41a',
-          '100%': '#73d13d'
-        }
+        return '#34c759'
       } else if (score >= 50) {
-        return {
-          '0%': '#fa8c16',
-          '100%': '#ffc53d'
-        }
+        return '#ff9500'
       } else {
-        return {
-          '0%': '#f5222d',
-          '100%': '#ff4d4f'
-        }
+        return '#ff3b30'
       }
     },
     handleAutoRefreshChange(checked) {
@@ -706,209 +694,199 @@ export default {
 
 <style lang="less" scoped>
 .health-monitor-page {
+  padding: 0;
+
   .update-notification {
     position: fixed;
-    top: 80px;
-    right: 24px;
-    background: #fff;
-    padding: 12px 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    top: 76px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: var(--ios-shadow-dock);
     z-index: 1000;
     display: flex;
     align-items: center;
-    font-size: 14px;
-    color: #1890ff;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ios-blue, #007aff);
   }
 
-  .slide-down-enter-active, .slide-down-leave-active {
-    transition: all 0.3s ease;
+  .slide-down-enter-active,
+  .slide-down-leave-active {
+    transition: opacity 0.22s ease, transform 0.22s ease;
   }
 
-  .slide-down-enter, .slide-down-leave-to {
-    transform: translateY(-20px);
+  .slide-down-enter,
+  .slide-down-leave-to {
+    transform: translateY(-12px);
     opacity: 0;
   }
 
   .stat-row {
-    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+
+    .stat-col {
+      margin-bottom: 16px;
+      display: flex;
+    }
 
     .stat-card {
-      border-radius: 12px;
-      border: none;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-      overflow: hidden;
-      opacity: 0;
-      transform: translateY(20px);
+      width: 100%;
+      border-radius: 18px;
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
 
-      &.card-animate {
-        animation: slideUp 0.5s ease forwards;
-      }
-
-      &.stat-card-1 { animation-delay: 0s; }
-      &.stat-card-2 { animation-delay: 0.1s; }
-      &.stat-card-3 { animation-delay: 0.2s; }
-      &.stat-card-4 { animation-delay: 0.3s; }
-
-      .card-gradient {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        opacity: 0.8;
-      }
-
-      .card-gradient-1 {
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-      }
-
-      .card-gradient-2 {
-        background: linear-gradient(90deg, #52c41a 0%, #73d13d 100%);
-      }
-
-      .card-gradient-3 {
-        background: linear-gradient(90deg, #f5222d 0%, #ff4d4f 100%);
-      }
-
-      .card-gradient-4 {
-        background: linear-gradient(90deg, #fa8c16 0%, #ffc53d 100%);
+      /deep/ .ant-card-body {
+        height: 100%;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
       }
 
       .card-icon {
-        position: absolute;
-        top: 16px;
-        right: 16px;
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        flex-shrink: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 24px;
-        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-        color: #667eea;
+        font-size: 20px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        color: var(--ios-blue, #007aff);
 
         &.card-icon-success {
-          background: linear-gradient(135deg, rgba(82, 196, 26, 0.1) 0%, rgba(115, 209, 61, 0.1) 100%);
-          color: #52c41a;
+          background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
+          color: var(--ios-green, #248a3d);
         }
 
         &.card-icon-warning {
-          background: linear-gradient(135deg, rgba(245, 34, 45, 0.1) 0%, rgba(255, 77, 79, 0.1) 100%);
-          color: #f5222d;
+          background: var(--ios-red-tint, rgba(255, 59, 48, 0.11));
+          color: var(--ios-red, #d70015);
         }
 
         &.card-icon-heart {
-          background: linear-gradient(135deg, rgba(250, 140, 22, 0.1) 0%, rgba(255, 197, 61, 0.1) 100%);
-          color: #fa8c16;
+          background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
+          color: var(--ios-orange, #c96a00);
         }
       }
 
       &:hover {
-        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
-        transform: translateY(-4px);
+        box-shadow: var(--card-hover-shadow), var(--ios-specular-top);
+        transform: translateY(-2px);
+      }
+
+      /deep/ .ant-statistic {
+        min-width: 0;
       }
 
       /deep/ .ant-statistic-title {
-        color: #8c8c8c;
+        color: var(--ios-label-tertiary, #6e6e73);
         font-size: 13px;
-        margin-bottom: 12px;
+        font-weight: 500;
+        margin-bottom: 4px;
       }
 
       /deep/ .ant-statistic-content {
-        font-weight: 600;
+        color: var(--ios-label-primary, #1c1c1e);
+        font-size: 26px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.2;
       }
-    }
-  }
-
-  @keyframes slideUp {
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .pulse-animation {
-    animation: pulse 2s ease-in-out infinite;
-  }
-
-  @keyframes pulse {
-    0%, 100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 0.7;
-      transform: scale(1.1);
     }
   }
 
   .section-card {
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-    transition: box-shadow 0.3s ease;
+    border-radius: 18px;
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
-    &:hover {
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    &.section-card-logs {
+      margin-top: 16px;
     }
 
     .section-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      margin-bottom: 16px;
 
       .section-title {
         font-size: 16px;
         font-weight: 600;
-        color: #1a1a2e;
+        color: var(--ios-label-primary, #1c1c1e);
         display: flex;
         align-items: center;
+        gap: 8px;
+
+        .section-title-icon {
+          color: var(--ios-blue, #007aff);
+          font-size: 17px;
+        }
       }
 
       .header-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        gap: 10px 14px;
+
+        .auto-refresh-control {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
 
         .auto-refresh-label {
-          font-size: 14px;
-          color: #595959;
-          margin-right: 16px;
+          font-size: 13.5px;
+          color: var(--ios-label-secondary, #48484a);
+          white-space: nowrap;
         }
 
         .check-all-btn {
-          border-radius: 6px;
-          transition: all 0.3s ease;
-
-          &:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(24, 144, 255, 0.3);
-          }
+          font-weight: 600;
         }
       }
     }
 
     .log-filter-select {
       width: 200px;
+      max-width: 100%;
     }
 
     .empty-state {
       text-align: center;
-      padding: 60px 20px;
+      padding: 56px 20px;
+
+      .empty-icon {
+        font-size: 56px;
+        color: var(--ios-label-quaternary, #8e8e93);
+      }
 
       .empty-text {
-        font-size: 16px;
-        color: #595959;
-        margin-top: 16px;
-        margin-bottom: 8px;
+        font-size: 15px;
+        color: var(--ios-label-secondary, #48484a);
+        margin-top: 14px;
+        margin-bottom: 6px;
       }
 
       .empty-hint {
-        font-size: 14px;
-        color: #bfbfbf;
+        font-size: 13px;
+        color: var(--ios-label-quaternary, #8e8e93);
       }
     }
   }
@@ -916,29 +894,17 @@ export default {
   .channel-info {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
 
     .channel-name {
       font-weight: 500;
-      margin-left: 4px;
+      color: var(--ios-label-primary, #1c1c1e);
     }
 
     .protocol-tag {
-      margin-left: 8px;
-      border-radius: 4px;
-      transition: all 0.3s ease;
-    }
-  }
-
-  .status-pulse {
-    animation: statusPulse 2s ease-in-out infinite;
-  }
-
-  @keyframes statusPulse {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.5;
+      margin-right: 0;
+      border-radius: 999px;
     }
   }
 
@@ -949,7 +915,6 @@ export default {
 
     .score-progress {
       width: 100px;
-      transition: all 0.3s ease;
     }
 
     .score-text {
@@ -957,57 +922,56 @@ export default {
       font-size: 13px;
       min-width: 28px;
       text-align: right;
-      transition: all 0.3s ease;
+      font-family: var(--ios-font-mono);
+      font-variant-numeric: tabular-nums;
 
-      &.good { color: #52c41a; }
-      &.warn { color: #fa8c16; }
-      &.bad { color: #f5222d; }
+      &.good { color: var(--ios-green, #248a3d); }
+      &.warn { color: var(--ios-orange, #c96a00); }
+      &.bad { color: var(--ios-red, #d70015); }
     }
   }
 
   .time-text {
     font-size: 13px;
-    color: #595959;
+    color: var(--ios-label-secondary, #48484a);
+    font-variant-numeric: tabular-nums;
 
     &.muted {
-      color: #bfbfbf;
+      color: var(--ios-label-quaternary, #8e8e93);
     }
   }
 
   .time-value {
-    font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 13px;
-    color: #595959;
+    color: var(--ios-label-secondary, #48484a);
 
     &.slow {
-      color: #fa8c16;
+      color: var(--ios-orange, #c96a00);
       font-weight: 600;
     }
   }
 
   .error-text {
     font-size: 12px;
-    color: #f5222d;
+    color: var(--ios-red, #d70015);
     cursor: pointer;
-    transition: color 0.3s ease;
+    transition: opacity 0.14s ease;
 
     &:hover {
-      color: #ff4d4f;
+      opacity: 0.78;
     }
   }
 
   .check-btn {
-    transition: all 0.3s ease;
-
-    &:hover {
-      transform: scale(1.05);
-    }
+    color: var(--ios-blue, #007aff);
   }
 
   .model-editor {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
 
     .model-editor-input {
       width: 100%;
@@ -1016,10 +980,10 @@ export default {
     .model-editor-hint {
       font-size: 12px;
       line-height: 1.4;
-      color: #8c8c8c;
+      color: var(--ios-label-quaternary, #8e8e93);
 
       &.is-dirty {
-        color: #fa8c16;
+        color: var(--ios-orange, #c96a00);
       }
     }
   }
@@ -1038,31 +1002,23 @@ export default {
 
   .health-table {
     /deep/ .ant-table {
-      border-radius: 8px;
-      overflow: hidden;
+      background: transparent;
 
       .ant-table-thead > tr > th {
-        background: #fafafa;
+        background: rgba(242, 245, 250, 0.72);
         font-weight: 600;
-        color: #262626;
-        border-bottom: 2px solid #f0f0f0;
+        color: var(--ios-label-tertiary, #6e6e73);
+        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
       }
 
       .ant-table-tbody > tr {
-        transition: all 0.3s ease;
-
-        &:nth-child(even) {
-          background: #fafafa;
+        > td {
+          border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+          transition: background-color 0.14s ease;
         }
 
         &:hover > td {
-          background: rgba(102, 126, 234, 0.08) !important;
-          transform: scale(1.01);
-        }
-
-        > td {
-          border-bottom: 1px solid #f0f0f0;
-          transition: all 0.3s ease;
+          background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
         }
       }
     }
@@ -1073,30 +1029,26 @@ export default {
     height: 8px;
   }
 
-  /deep/ .ant-progress-bg {
-    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
   /deep/ .ant-switch-checked {
-    background-color: #52c41a;
+    background-color: var(--ios-green-dot, #34c759);
   }
 
   @media (max-width: 768px) {
     .update-notification {
       top: 64px;
       right: 12px;
-      padding: 10px 14px;
+      padding: 8px 14px;
     }
 
     .stat-row {
-      margin-bottom: 12px;
+      margin-bottom: 2px;
 
-      /deep/ .ant-col {
+      .stat-col {
         margin-bottom: 12px;
       }
 
       .stat-card {
-        border-radius: 8px;
+        border-radius: 16px;
 
         &:hover {
           transform: none;
@@ -1104,33 +1056,32 @@ export default {
 
         /deep/ .ant-card-body {
           padding: 14px;
+          gap: 8px;
         }
 
         .card-icon {
-          top: 12px;
-          right: 12px;
-          width: 34px;
-          height: 34px;
-          border-radius: 8px;
-          font-size: 18px;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          font-size: 17px;
         }
 
         /deep/ .ant-statistic-title {
-          margin-bottom: 8px;
+          margin-bottom: 2px;
           font-size: 12px;
         }
 
         /deep/ .ant-statistic-content {
-          font-size: 20px;
+          font-size: 22px;
         }
       }
     }
 
     .section-card {
-      border-radius: 8px;
+      border-radius: 16px;
 
-      &:hover {
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      &.section-card-logs {
+        margin-top: 14px;
       }
 
       /deep/ .ant-card-body {
@@ -1140,7 +1091,7 @@ export default {
       .section-header {
         align-items: stretch;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
         margin-bottom: 14px;
 
         .section-title {
@@ -1148,16 +1099,10 @@ export default {
         }
 
         .header-actions {
+          width: 100%;
+          justify-content: space-between;
           flex-wrap: wrap;
-          gap: 8px;
-
-          .auto-refresh-label {
-            margin-right: 4px;
-          }
-
-          .check-all-btn {
-            margin-left: auto;
-          }
+          gap: 10px;
         }
       }
 
@@ -1179,11 +1124,10 @@ export default {
 
     .mobile-health-card,
     .mobile-log-card {
-      background: #fff;
-      border: 1px solid #edf0f5;
-      border-radius: 8px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      border-radius: 14px;
       padding: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
     }
 
     .mobile-card-header {
@@ -1207,7 +1151,7 @@ export default {
     }
 
     .mobile-channel-name {
-      color: #1f2937;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 15px;
       font-weight: 600;
       line-height: 1.35;
@@ -1216,13 +1160,14 @@ export default {
 
     .mobile-channel-title .protocol-tag {
       margin-top: 6px;
-      margin-left: 0;
+      margin-right: 0;
       max-width: 100%;
       white-space: normal;
+      border-radius: 999px;
     }
 
     .mobile-field-label {
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
     }
 
@@ -1252,10 +1197,10 @@ export default {
       .model-editor-hint {
         font-size: 12px;
         line-height: 1.4;
-        color: #8c8c8c;
+        color: var(--ios-label-quaternary, #8e8e93);
 
         &.is-dirty {
-          color: #fa8c16;
+          color: var(--ios-orange, #c96a00);
         }
       }
     }
@@ -1269,25 +1214,28 @@ export default {
 
     .mobile-action-row {
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       gap: 8px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
     }
 
     .mobile-log-model {
       margin-top: 4px;
-      color: #5f6b7a;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
+      font-family: var(--ios-font-mono);
       line-height: 1.4;
       overflow-wrap: anywhere;
     }
 
     .mobile-log-meta {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px 10px;
       margin-top: 10px;
       font-size: 12px;
     }
@@ -1295,11 +1243,11 @@ export default {
     .mobile-log-error {
       margin-top: 10px;
       padding: 8px 10px;
-      color: #f5222d;
+      color: var(--ios-red, #d70015);
       font-size: 12px;
       line-height: 1.5;
-      background: #fff1f0;
-      border-radius: 6px;
+      background: var(--ios-red-tint, rgba(255, 59, 48, 0.11));
+      border-radius: 10px;
       overflow-wrap: anywhere;
     }
 
@@ -1311,22 +1259,23 @@ export default {
 
     .mobile-empty {
       padding: 36px 12px;
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       text-align: center;
-      background: #fafafa;
-      border-radius: 8px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 12px;
     }
   }
 
   @media (max-width: 420px) {
-    .stat-row /deep/ .ant-col {
+    .stat-row .stat-col {
       width: 100%;
+      flex: 0 0 100%;
+      max-width: 100%;
     }
 
     .section-card .section-header .header-actions {
       .check-all-btn {
         width: 100%;
-        margin-left: 0;
       }
     }
   }

@@ -1,7 +1,10 @@
 <template>
   <div class="cache-simulation-page">
     <div class="page-header">
-      <div><h2>模拟缓存</h2><span class="muted">查看指定用户与模型分组的缓存优化和结算结果，时间均为北京时间</span></div>
+      <div class="header-left">
+        <h2 class="page-title">模拟缓存</h2>
+        <span class="page-desc">查看指定用户与模型分组的缓存优化和结算结果，时间均为北京时间</span>
+      </div>
       <a-button icon="reload" :loading="loading" @click="refresh">刷新</a-button>
     </div>
 
@@ -10,10 +13,12 @@
         <a-alert v-if="!config.hmac_ready" type="warning" show-icon message="启用前需要配置会话识别密钥，请联系运维。" class="notice" />
         <div class="settings-row">
           <label>全局开关 <a-switch v-model="config.enabled" :disabled="saving" checked-children="开" un-checked-children="关" /></label>
-          <label>有效期 <a-input-number v-model="config.ttl_minutes" :disabled="saving" :min="1" :max="1440" :precision="0" /> 分钟</label>
-          <a-button size="small" :disabled="saving" @click="config.ttl_minutes = 5">5 分钟</a-button>
-          <a-button size="small" :disabled="saving" @click="config.ttl_minutes = 30">30 分钟</a-button>
-          <a-button type="primary" :loading="saving" @click="saveConfig">保存设置</a-button>
+          <label>有效期 <a-input-number v-model="config.ttl_minutes" :disabled="saving" :min="1" :max="1440" :precision="0" class="ttl-input" /> 分钟</label>
+          <div class="ttl-quick-actions">
+            <a-button size="small" :disabled="saving" @click="config.ttl_minutes = 5">5 分钟</a-button>
+            <a-button size="small" :disabled="saving" @click="config.ttl_minutes = 30">30 分钟</a-button>
+          </div>
+          <a-button type="primary" class="save-config-btn" :loading="saving" @click="saveConfig">保存设置</a-button>
         </div>
         <p class="hint">连续两次低于 80% 后，从第三次符合条件的请求开始优化。随机目标为 80%–95%，固定有效期从首次模拟开始计算。新有效期应用于后续新窗口。</p>
       </template>
@@ -51,7 +56,7 @@
           <a-select-option v-for="group in groups" :key="group.id" :value="group.id">{{ group.name }}</a-select-option>
         </a-select>
         <a-input v-model="filters.model" placeholder="模型名称（精确）" class="model-input" allow-clear @pressEnter="filterRecords" />
-        <a-range-picker v-model="dateRange" :default-picker-value="beijingPickerDefaults" show-time :placeholder="['开始时间（北京）', '结束时间（北京）']" />
+        <a-range-picker v-model="dateRange" :default-picker-value="beijingPickerDefaults" show-time :placeholder="['开始时间（北京）', '结束时间（北京）']" class="date-range-picker" />
         <a-button type="primary" icon="search" @click="filterRecords">搜索</a-button>
         <a-button @click="resetFilters">重置</a-button>
       </div>
@@ -59,43 +64,43 @@
         <template slot="time" slot-scope="text">{{ formatTime(text) }}</template>
         <template slot="identity" slot-scope="text, row"><div>{{ row.username }} · #{{ row.user_id }}</div><small class="muted">{{ row.group_name }}</small></template>
         <template slot="outcome" slot-scope="text, row"><a-tag :color="text === 'simulated' ? 'green' : text === 'skipped' ? 'orange' : 'blue'">{{ outcomeLabel(text) }}</a-tag><div v-if="row.reason" class="muted reason">{{ reasonLabel(row.reason) }}</div></template>
-        <template slot="ratio" slot-scope="text, row"><span>{{ percent(row.original_hit_ratio) }}</span><span class="arrow"> → </span><b>{{ percent(row.effective_hit_ratio) }}</b></template>
-        <template slot="tokens" slot-scope="text">{{ number(text) }}</template>
-        <template slot="fee" slot-scope="text">{{ money(text) }}</template>
+        <template slot="ratio" slot-scope="text, row"><span class="ios-tnum">{{ percent(row.original_hit_ratio) }}</span><span class="arrow"> → </span><b class="ios-tnum">{{ percent(row.effective_hit_ratio) }}</b></template>
+        <template slot="tokens" slot-scope="text"><span class="ios-tnum">{{ number(text) }}</span></template>
+        <template slot="fee" slot-scope="text"><span class="fee-text">{{ money(text) }}</span></template>
         <template slot="accounting" slot-scope="text"><a-badge :status="text === 'settled' ? 'success' : text === 'failed' ? 'error' : 'processing'" :text="accountingLabel(text)" /></template>
-        <template slot="action" slot-scope="text, row"><a @click="showDetail(row)">详情</a></template>
+        <template slot="action" slot-scope="text, row"><a class="detail-link" @click="showDetail(row)">详情</a></template>
       </a-table>
     </a-card>
 
-    <a-modal v-model="detailVisible" title="模拟缓存请求详情" :width="960" :footer="null" class="cache-detail-modal">
+    <a-modal v-model="detailVisible" title="模拟缓存请求详情" :width="960" :footer="null" wrapClassName="cache-detail-modal">
       <a-spin :spinning="detailLoading">
         <template v-if="detail">
           <p class="request-id">{{ detail.request_id }}</p>
-          <a-descriptions bordered size="small" :column="{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2 }">
+          <a-descriptions bordered size="small" class="detail-descriptions" :column="{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2 }">
             <a-descriptions-item label="用户 / 分组">{{ detail.username }} / {{ detail.group_name }}</a-descriptions-item>
             <a-descriptions-item label="模型">{{ detail.requested_model }}</a-descriptions-item>
             <a-descriptions-item label="处理结果">{{ outcomeLabel(detail.outcome) }} · {{ reasonLabel(detail.reason) }}</a-descriptions-item>
             <a-descriptions-item label="结算状态">{{ accountingLabel(detail.accounting_status) }}</a-descriptions-item>
-            <a-descriptions-item label="原始 → 有效命中率">{{ percent(detail.original_hit_ratio) }} → {{ percent(detail.effective_hit_ratio) }}</a-descriptions-item>
-            <a-descriptions-item label="随机系数 / 转移量">{{ detail.coefficient ? (detail.coefficient / 1000).toFixed(3) : '—' }} / {{ number(detail.transferred_tokens) }}</a-descriptions-item>
-            <a-descriptions-item label="窗口开始">{{ formatTime(detail.window_started_at) }}</a-descriptions-item>
-            <a-descriptions-item label="窗口到期">{{ formatTime(detail.window_expires_at) }}</a-descriptions-item>
+            <a-descriptions-item label="原始 → 有效命中率"><span class="ios-tnum">{{ percent(detail.original_hit_ratio) }} → {{ percent(detail.effective_hit_ratio) }}</span></a-descriptions-item>
+            <a-descriptions-item label="随机系数 / 转移量"><span class="ios-tnum">{{ detail.coefficient ? (detail.coefficient / 1000).toFixed(3) : '—' }} / {{ number(detail.transferred_tokens) }}</span></a-descriptions-item>
+            <a-descriptions-item label="窗口开始"><span class="ios-tnum">{{ formatTime(detail.window_started_at) }}</span></a-descriptions-item>
+            <a-descriptions-item label="窗口到期"><span class="ios-tnum">{{ formatTime(detail.window_expires_at) }}</span></a-descriptions-item>
           </a-descriptions>
-          <h3>Token 对照</h3>
+          <h3 class="detail-section-title">Token 对照</h3>
           <a-table :columns="usageColumns" :data-source="usageRows" row-key="name" size="small" :pagination="false" :scroll="{ x: 660 }">
-            <template slot="count" slot-scope="text">{{ number(text) }}</template>
+            <template slot="count" slot-scope="text"><span class="ios-tnum">{{ number(text) }}</span></template>
           </a-table>
           <p class="hint">上游与优化后的总量保持一致；原计费基准与最终计费总量保持一致。输出、缓存创建及其 5 分钟 / 1 小时明细保持原值。</p>
-          <a-descriptions bordered size="small" :column="{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2 }">
-            <a-descriptions-item label="原费用">{{ money(detail.original_cost) }}</a-descriptions-item>
-            <a-descriptions-item label="优化后费用">{{ money(detail.effective_cost) }}</a-descriptions-item>
-            <a-descriptions-item label="费用减少">{{ money(detail.fee_delta) }}</a-descriptions-item>
-            <a-descriptions-item label="创建 5 分钟 / 1 小时">{{ number(detail.creation_5m) }} / {{ number(detail.creation_1h) }}</a-descriptions-item>
+          <a-descriptions bordered size="small" class="detail-descriptions" :column="{ xs: 1, sm: 1, md: 2, lg: 2, xl: 2, xxl: 2 }">
+            <a-descriptions-item label="原费用"><span class="ios-tnum">{{ money(detail.original_cost) }}</span></a-descriptions-item>
+            <a-descriptions-item label="优化后费用"><span class="ios-tnum">{{ money(detail.effective_cost) }}</span></a-descriptions-item>
+            <a-descriptions-item label="费用减少"><span class="fee-text">{{ money(detail.fee_delta) }}</span></a-descriptions-item>
+            <a-descriptions-item label="创建 5 分钟 / 1 小时"><span class="ios-tnum">{{ number(detail.creation_5m) }} / {{ number(detail.creation_1h) }}</span></a-descriptions-item>
             <a-descriptions-item label="会话识别">{{ detail.identity_source }} · {{ detail.identity_confidence }}</a-descriptions-item>
-            <a-descriptions-item label="状态保存 / 恢复次数">{{ detail.state_delivery }} / {{ detail.recovery_attempts }}</a-descriptions-item>
+            <a-descriptions-item label="状态保存 / 恢复次数"><span class="ios-tnum">{{ detail.state_delivery }} / {{ detail.recovery_attempts }}</span></a-descriptions-item>
             <a-descriptions-item label="会话摘要" :span="2"><span class="digest">{{ detail.session_digest || '—' }}</span></a-descriptions-item>
           </a-descriptions>
-          <a-alert v-if="detail.last_error" class="notice" type="error" show-icon :message="detail.last_error" />
+          <a-alert v-if="detail.last_error" class="notice detail-error-alert" type="error" show-icon :message="detail.last_error" />
         </template>
       </a-spin>
     </a-modal>
@@ -281,29 +286,306 @@ export default {
 }
 </script>
 
-<style scoped>
-.cache-simulation-page { padding: 4px; }
-.page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.page-header h2 { margin: 0 0 6px; font-size: 24px; font-weight: 600; }
-.muted, .hint { color: #8c8c8c; }
-.section { margin-bottom: 20px; border-radius: 10px; }
-.settings-row, .rule-form, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.settings-row label { display: inline-flex; align-items: center; gap: 10px; margin-right: 12px; }
-.hint { margin: 14px 0 18px; font-size: 13px; line-height: 1.7; }
-.user-select, .group-select { width: 240px; }
-.status-select { width: 155px; }
-.id-input { width: 130px; }
-.model-input { width: 200px; }
-.filters { margin-bottom: 20px; }
-.arrow { color: #bfbfbf; margin: 0 4px; }
-.reason { font-size: 12px; margin-top: 4px; }
-.notice { margin: 0 0 18px; }
-.request-id, .digest { font-family: monospace; overflow-wrap: anywhere; }
-.cache-detail-modal h3 { font-size: 16px; margin: 22px 0 12px; }
-@media (max-width: 600px) {
-  .page-header { align-items: flex-start; }
-  .user-select, .group-select, .status-select, .id-input, .model-input { width: 100%; }
-  .filters > *, .rule-form > * { max-width: 100%; }
-  .settings-row label { width: 100%; }
+<style lang="less" scoped>
+.cache-simulation-page {
+  padding: 0;
+
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.25;
+  }
+
+  .page-desc {
+    font-size: 13px;
+    color: var(--ios-label-tertiary, #6e6e73);
+  }
+
+  .muted,
+  .hint {
+    color: var(--ios-label-tertiary, #6e6e73);
+  }
+
+  .section {
+    margin-bottom: 16px;
+    border-radius: 18px;
+
+    &:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+
+  .settings-row,
+  .rule-form,
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .settings-row {
+    padding: 12px 14px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border-radius: 12px;
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 4px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ios-label-primary, #1c1c1e);
+    }
+  }
+
+  .ttl-input {
+    width: 88px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ttl-quick-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hint {
+    margin: 12px 0 16px;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  .user-select,
+  .group-select {
+    width: 240px;
+    max-width: 100%;
+  }
+
+  .status-select {
+    width: 155px;
+    max-width: 100%;
+  }
+
+  .id-input {
+    width: 130px;
+    max-width: 100%;
+  }
+
+  .model-input {
+    width: 200px;
+    max-width: 100%;
+  }
+
+  .date-range-picker {
+    max-width: 100%;
+  }
+
+  .filters {
+    margin-bottom: 16px;
+  }
+
+  .arrow {
+    color: var(--ios-label-quaternary, #8e8e93);
+    margin: 0 4px;
+  }
+
+  .fee-text {
+    color: var(--ios-orange, #c96a00);
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .detail-link {
+    color: var(--ios-blue, #007aff);
+    font-weight: 500;
+  }
+
+  .reason {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+
+  .notice {
+    margin: 0 0 14px;
+  }
+
+  .detail-error-alert {
+    margin: 14px 0 0;
+  }
+
+  .request-id {
+    padding: 8px 12px;
+    margin: 0 0 14px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border-radius: 10px;
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--ios-label-primary, #1c1c1e);
+    overflow-wrap: anywhere;
+  }
+
+  .digest {
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .detail-section-title {
+    margin: 18px 0 10px;
+    padding-left: 10px;
+    border-left: 3px solid var(--ios-blue, #007aff);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.3;
+  }
+
+  .detail-descriptions {
+    /deep/ .ant-descriptions-view {
+      border-radius: 12px;
+      border-color: var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      overflow: hidden;
+    }
+
+    /deep/ .ant-descriptions-item-label {
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 500;
+      border-color: var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
+
+    /deep/ .ant-descriptions-item-content {
+      color: var(--ios-label-primary, #1c1c1e);
+      border-color: var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /deep/ .ant-table {
+    .ant-table-thead > tr > th {
+      background: rgba(242, 245, 250, 0.72);
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 600;
+      font-size: 12px;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
+
+    .ant-table-tbody > tr > td {
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      font-size: 13px;
+    }
+
+    .ant-table-tbody > tr:hover > td {
+      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .page-header {
+      padding: 14px 16px;
+      border-radius: 16px;
+      align-items: flex-start;
+    }
+
+    .header-left {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      flex: 1 1 160px;
+    }
+
+    .page-title {
+      font-size: 19px;
+    }
+
+    .page-desc {
+      font-size: 12.5px;
+    }
+
+    .section {
+      border-radius: 16px;
+    }
+
+    .settings-row {
+      padding: 12px;
+      gap: 10px;
+
+      label {
+        width: 100%;
+        justify-content: space-between;
+        margin-right: 0;
+      }
+    }
+
+    .ttl-quick-actions {
+      width: 100%;
+
+      /deep/ .ant-btn {
+        flex: 1;
+      }
+    }
+
+    .save-config-btn {
+      width: 100%;
+    }
+
+    .user-select,
+    .group-select,
+    .status-select,
+    .id-input,
+    .model-input,
+    .date-range-picker {
+      width: 100% !important;
+      max-width: 100%;
+    }
+
+    .rule-form > .ant-btn {
+      width: 100%;
+    }
+
+    .filters > .ant-btn {
+      flex: 1 1 calc(50% - 6px);
+      min-width: 0;
+    }
+
+    .detail-descriptions {
+      /deep/ .ant-descriptions-item-label,
+      /deep/ .ant-descriptions-item-content {
+        padding: 8px 10px;
+        font-size: 12.5px;
+      }
+    }
+  }
 }
 </style>

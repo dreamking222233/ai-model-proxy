@@ -1,36 +1,36 @@
 <template>
   <div class="agent-settlement-page">
-    <div class="page-header">
+    <div class="page-header ios-page-header">
       <div>
         <h2>代理结算</h2>
         <p>按北京时间业务日期统计代理授信销售，支持按数量分批结算。</p>
       </div>
-      <a-button type="primary" icon="reload" :loading="loading || summaryLoading" @click="refreshAll">刷新</a-button>
+      <a-button type="primary" icon="reload" class="header-refresh-btn" :loading="loading || summaryLoading" @click="refreshAll">刷新</a-button>
     </div>
 
     <a-card class="filter-card" :bordered="false">
-      <a-space wrap>
-        <a-select v-model="filters.agent_id" allowClear showSearch optionFilterProp="children" placeholder="选择代理" style="width: 240px" @change="handleFilterChange">
+      <div class="filter-bar">
+        <a-select v-model="filters.agent_id" allowClear showSearch optionFilterProp="children" placeholder="选择代理" class="filter-select-lg" @change="handleFilterChange">
           <a-select-option v-for="item in agents" :key="item.id" :value="item.id">
             {{ item.agent_name }} ({{ item.agent_code }})
           </a-select-option>
         </a-select>
-        <a-select v-model="filters.resource_type" allowClear placeholder="资源类型" style="width: 150px" @change="handleFilterChange">
+        <a-select v-model="filters.resource_type" allowClear placeholder="资源类型" class="filter-select" @change="handleFilterChange">
           <a-select-option value="balance">余额</a-select-option>
           <a-select-option value="image_credit">图片积分</a-select-option>
           <a-select-option value="subscription">套餐</a-select-option>
         </a-select>
-        <a-select v-model="filters.status" allowClear placeholder="结算状态" style="width: 150px" @change="handleFilterChange">
+        <a-select v-model="filters.status" allowClear placeholder="结算状态" class="filter-select" @change="handleFilterChange">
           <a-select-option value="pending">未结算</a-select-option>
           <a-select-option value="partial">部分结算</a-select-option>
           <a-select-option value="settled">已结算</a-select-option>
         </a-select>
-        <a-range-picker @change="handleDateChange" />
-      </a-space>
+        <a-range-picker class="filter-range" @change="handleDateChange" />
+      </div>
     </a-card>
 
     <a-card class="summary-card" title="销售汇总" :bordered="false">
-      <a-table :columns="summaryColumns" :data-source="summaryList" :loading="summaryLoading" row-key="summary_key" :pagination="false" :scroll="{ x: 1100 }">
+      <a-table :columns="summaryColumns" :data-source="summaryList" :loading="summaryLoading" row-key="summary_key" :pagination="false" :scroll="{ x: 1250 }">
         <template slot="resource" slot-scope="text, record">
           <a-tag :color="getResourceColor(record.resource_type)">{{ getResourceText(record.resource_type) }}</a-tag>
         </template>
@@ -56,7 +56,7 @@
     </a-card>
 
     <a-card class="record-card" title="销售明细" :bordered="false">
-      <a-table :columns="recordColumns" :data-source="records" :loading="loading" row-key="id" :pagination="pagination" :scroll="{ x: 1400 }" @change="handleTableChange">
+      <a-table :columns="recordColumns" :data-source="records" :loading="loading" row-key="id" :pagination="pagination" :scroll="{ x: 1480 }" @change="handleTableChange">
         <template slot="resource" slot-scope="text, record">
           <a-tag :color="getResourceColor(record.resource_type)">{{ getResourceText(record.resource_type) }}</a-tag>
         </template>
@@ -308,24 +308,97 @@ export default {
   flex-direction: column;
   gap: 16px;
 }
+
 .page-header {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  padding: 22px 24px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
-  h2 { margin: 0; font-size: 22px; font-weight: 800; }
-  p { margin: 8px 0 0; color: #6b7280; }
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
+
+  h2 {
+    margin: 0;
+    color: var(--ios-label-primary, #1c1c1e);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-size: 13px;
+    line-height: 1.5;
+  }
 }
+
 .filter-card,
 .summary-card,
 .record-card {
-  border-radius: 12px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 }
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.filter-select-lg {
+  width: 240px;
+  max-width: 100%;
+}
+
+.filter-select {
+  width: 150px;
+  max-width: 100%;
+}
+
+.filter-range {
+  width: 260px;
+  max-width: 100%;
+}
+
 .pending-value {
-  color: #fa8c16;
+  color: var(--ios-orange, #c96a00);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-settlement-page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-header h2 {
+    font-size: 20px;
+  }
+
+  .header-refresh-btn {
+    align-self: flex-start;
+  }
+
+  .filter-card,
+  .summary-card,
+  .record-card {
+    border-radius: 16px;
+  }
+
+  .filter-select-lg,
+  .filter-select,
+  .filter-range {
+    width: 100%;
+    flex: 1 1 100%;
+  }
 }
 </style>

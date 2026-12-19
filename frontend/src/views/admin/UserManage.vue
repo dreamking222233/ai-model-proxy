@@ -1,7 +1,7 @@
 <template>
   <div class="user-manage-page">
     <!-- Summary Cards -->
-    <a-row :gutter="16" class="stat-row">
+    <a-row :gutter="[12, 12]" class="stat-row">
       <a-col :xs="12" :sm="12" :md="6">
         <a-card class="stat-card">
           <a-statistic title="用户总数" :value="pagination.total || 0">
@@ -11,21 +11,21 @@
       </a-col>
       <a-col :xs="12" :sm="12" :md="6">
         <a-card class="stat-card">
-          <a-statistic title="正常用户" :value="activeCount" :value-style="{ color: '#52c41a' }">
+          <a-statistic title="正常用户" :value="activeCount" :value-style="{ color: '#248a3d' }">
             <template slot="prefix"><a-icon type="check-circle" /></template>
           </a-statistic>
         </a-card>
       </a-col>
       <a-col :xs="12" :sm="12" :md="6">
         <a-card class="stat-card">
-          <a-statistic title="管理员" :value="adminCount" :value-style="{ color: '#667eea' }">
+          <a-statistic title="管理员" :value="adminCount" :value-style="{ color: '#007aff' }">
             <template slot="prefix"><a-icon type="safety-certificate" /></template>
           </a-statistic>
         </a-card>
       </a-col>
       <a-col :xs="12" :sm="12" :md="6">
         <a-card class="stat-card">
-          <a-statistic title="余额总计 ($)" :value="totalBalance" :precision="2" :value-style="{ color: '#fa8c16' }">
+          <a-statistic title="余额总计 ($)" :value="totalBalance" :precision="2" :value-style="{ color: '#c96a00' }">
             <template slot="prefix"><a-icon type="dollar" /></template>
           </a-statistic>
         </a-card>
@@ -53,11 +53,11 @@
         :pagination="pagination"
         row-key="id"
         @change="handleTableChange"
-        :scroll="{ x: 1800 }"
+        :scroll="{ x: 1930 }"
       >
         <template slot="username" slot-scope="text, record">
           <div class="user-info">
-            <a-avatar size="small" :style="{ background: record.role === 'admin' ? '#667eea' : '#87d068' }">
+            <a-avatar size="small" :style="{ background: record.role === 'admin' ? '#007aff' : '#34c759' }">
               {{ (text || '?').charAt(0).toUpperCase() }}
             </a-avatar>
             <a class="user-name user-name-link" @click="openUserApiKeys(record)">{{ text }}</a>
@@ -100,30 +100,30 @@
         </template>
 
         <template slot="subscription" slot-scope="text, record">
-          <div v-if="record.subscription_type === 'unlimited'" style="font-size: 12px">
+          <div v-if="record.subscription_type === 'unlimited'" class="subscription-cell">
             <a-tag color="purple">
               <a-icon type="crown" />
               时间套餐
             </a-tag>
-            <div v-if="record.subscription_summary && record.subscription_summary.plan_name" style="margin-top: 4px; color: #8c8c8c">
+            <div v-if="record.subscription_summary && record.subscription_summary.plan_name" class="subscription-meta">
               {{ record.subscription_summary.plan_name }}
             </div>
-            <div v-if="record.subscription_expires_at" style="margin-top: 4px; color: #8c8c8c">
+            <div v-if="record.subscription_expires_at" class="subscription-meta">
               {{ getSubscriptionStatus(record.subscription_expires_at) }}
             </div>
           </div>
-          <div v-else-if="record.subscription_type === 'quota'" style="font-size: 12px">
+          <div v-else-if="record.subscription_type === 'quota'" class="subscription-cell">
             <a-tag color="blue">
               <a-icon type="dashboard" />
               每日限额套餐
             </a-tag>
-            <div v-if="record.subscription_summary && record.subscription_summary.plan_name" style="margin-top: 4px; color: #8c8c8c">
+            <div v-if="record.subscription_summary && record.subscription_summary.plan_name" class="subscription-meta">
               {{ record.subscription_summary.plan_name }}
             </div>
-            <div v-if="record.subscription_summary && record.subscription_summary.current_cycle" style="margin-top: 4px; color: #8c8c8c">
+            <div v-if="record.subscription_summary && record.subscription_summary.current_cycle" class="subscription-meta">
               剩余 {{ formatSubscriptionCycle(record.subscription_summary.current_cycle.remaining_amount, record.subscription_summary.quota_metric) }}
             </div>
-            <div v-if="record.subscription_expires_at" style="margin-top: 4px; color: #8c8c8c">
+            <div v-if="record.subscription_expires_at" class="subscription-meta">
               {{ getSubscriptionStatus(record.subscription_expires_at) }}
             </div>
           </div>
@@ -146,27 +146,27 @@
               </a-button>
             </a-tooltip>
             <a-tooltip title="余额操作">
-              <a-button type="link" size="small" style="color: #fa8c16" @click="handleRecharge(record, 'balance')">
+              <a-button type="link" size="small" style="color: #c96a00" @click="handleRecharge(record, 'balance')">
                 <a-icon type="dollar" />
               </a-button>
             </a-tooltip>
             <a-tooltip v-if="record.subscription_type !== 'balance'" title="套餐管理">
-              <a-button type="link" size="small" style="color: #722ed1" @click="goToSubscription(record)">
+              <a-button type="link" size="small" style="color: #5856d6" @click="goToSubscription(record)">
                 <a-icon type="crown" />
               </a-button>
             </a-tooltip>
             <a-tooltip title="图片积分操作">
-              <a-button type="link" size="small" style="color: #722ed1" @click="handleRecharge(record, 'image_credit')">
+              <a-button type="link" size="small" style="color: #5856d6" @click="handleRecharge(record, 'image_credit')">
                 <a-icon type="picture" />
               </a-button>
             </a-tooltip>
             <a-tooltip title="专属倍率">
-              <a-button type="link" size="small" style="color: #13c2c2" @click="openUserPriceAdjustments(record)">
+              <a-button type="link" size="small" style="color: #0071a4" @click="openUserPriceAdjustments(record)">
                 <a-icon type="control" />
               </a-button>
             </a-tooltip>
             <a-tooltip title="查看 API Key 用量">
-              <a-button type="link" size="small" style="color: #1890ff" @click="openUserApiKeys(record)">
+              <a-button type="link" size="small" style="color: #007aff" @click="openUserApiKeys(record)">
                 <a-icon type="key" />
               </a-button>
             </a-tooltip>
@@ -180,7 +180,7 @@
                 <a-button
                   type="link"
                   size="small"
-                  :style="{ color: record.status === 1 ? '#f5222d' : '#52c41a' }"
+                  :style="{ color: record.status === 1 ? '#d70015' : '#248a3d' }"
                 >
                   <a-icon :type="record.status === 1 ? 'stop' : 'check-circle'" />
                 </a-button>
@@ -198,7 +198,7 @@
                   type="link"
                   size="small"
                   :disabled="record.id === currentUser.id"
-                  :style="{ color: record.id === currentUser.id ? '#d9d9d9' : '#f5222d' }"
+                  :style="{ color: record.id === currentUser.id ? '#c7c7cc' : '#d70015' }"
                 >
                   <a-icon type="delete" />
                 </a-button>
@@ -218,7 +218,7 @@
           >
             <div class="mobile-user-header">
               <div class="mobile-user-main">
-                <a-avatar :style="{ background: record.role === 'admin' ? '#667eea' : '#87d068' }">
+                <a-avatar :style="{ background: record.role === 'admin' ? '#007aff' : '#34c759' }">
                   {{ (record.username || '?').charAt(0).toUpperCase() }}
                 </a-avatar>
                 <div class="mobile-user-title">
@@ -241,7 +241,7 @@
             <div class="mobile-field-grid">
               <div class="mobile-field">
                 <span class="mobile-field-label">ID</span>
-                <span>{{ record.id }}</span>
+                <span class="ios-tnum">{{ record.id }}</span>
               </div>
               <div class="mobile-field">
                 <span class="mobile-field-label">余额</span>
@@ -297,28 +297,28 @@
                 <a-icon type="edit" />
                 编辑
               </a-button>
-              <a-button size="small" style="color: #fa8c16" @click="handleRecharge(record, 'balance')">
+              <a-button size="small" style="color: #c96a00" @click="handleRecharge(record, 'balance')">
                 <a-icon type="dollar" />
                 余额
               </a-button>
               <a-button
                 v-if="record.subscription_type !== 'balance'"
                 size="small"
-                style="color: #722ed1"
+                style="color: #5856d6"
                 @click="goToSubscription(record)"
               >
                 <a-icon type="crown" />
                 套餐
               </a-button>
-              <a-button size="small" style="color: #722ed1" @click="handleRecharge(record, 'image_credit')">
+              <a-button size="small" style="color: #5856d6" @click="handleRecharge(record, 'image_credit')">
                 <a-icon type="picture" />
                 图片积分
               </a-button>
-              <a-button size="small" style="color: #13c2c2" @click="openUserPriceAdjustments(record)">
+              <a-button size="small" style="color: #0071a4" @click="openUserPriceAdjustments(record)">
                 <a-icon type="control" />
                 倍率
               </a-button>
-              <a-button size="small" style="color: #1890ff" @click="openUserApiKeys(record)">
+              <a-button size="small" style="color: #007aff" @click="openUserApiKeys(record)">
                 <a-icon type="key" />
                 API Key
               </a-button>
@@ -330,7 +330,7 @@
               >
                 <a-button
                   size="small"
-                  :style="{ color: record.status === 1 ? '#f5222d' : '#52c41a' }"
+                  :style="{ color: record.status === 1 ? '#d70015' : '#248a3d' }"
                 >
                   <a-icon :type="record.status === 1 ? 'stop' : 'check-circle'" />
                   {{ record.status === 1 ? '禁用' : '启用' }}
@@ -346,7 +346,7 @@
                 <a-button
                   size="small"
                   :disabled="record.id === currentUser.id"
-                  :style="{ color: record.id === currentUser.id ? '#d9d9d9' : '#f5222d' }"
+                  :style="{ color: record.id === currentUser.id ? '#c7c7cc' : '#d70015' }"
                 >
                   <a-icon type="delete" />
                   删除
@@ -460,7 +460,7 @@
             :columns="priceEffectiveColumns"
             :data-source="effectivePriceMatrix"
             :pagination="false"
-            :scroll="{ x: 620 }"
+            :scroll="{ x: 700 }"
           >
             <template slot="matrixMultiplier" slot-scope="text, record">
               <strong>x{{ formatMultiplier(record.multiplier) }}</strong>
@@ -551,13 +551,13 @@
           <a-table
             size="small"
             row-key="id"
-            :columns="priceRuleColumns"
+            :columns="displayPriceRuleColumns"
             :data-source="userPriceRules"
             :pagination="false"
-            :scroll="{ x: 900 }"
+            :scroll="{ x: 920 }"
             class="price-rule-table"
           >
-            <template slot="ruleMultiplier" slot-scope="text">x{{ formatMultiplier(text) }}</template>
+            <template slot="ruleMultiplier" slot-scope="text"><span class="ios-tnum">x{{ formatMultiplier(text) }}</span></template>
             <template slot="ruleEnabled" slot-scope="text">
               <a-tag :color="Number(text) === 1 ? 'green' : 'default'">{{ Number(text) === 1 ? '启用' : '禁用' }}</a-tag>
             </template>
@@ -568,7 +568,7 @@
               <a-space>
                 <a-button type="link" size="small" @click="editPriceRule(record)">编辑</a-button>
                 <a-popconfirm title="确定删除该专属倍率规则？" ok-text="确定" cancel-text="取消" @confirm="deletePriceRule(record)">
-                  <a-button type="link" size="small" style="color: #f5222d">删除</a-button>
+                  <a-button type="link" size="small" style="color: #d70015">删除</a-button>
                 </a-popconfirm>
               </a-space>
             </template>
@@ -586,13 +586,13 @@
     >
       <a-spin :spinning="apiKeyLoading">
         <div v-if="selectedApiKeyUser" class="api-key-user-summary">
-          <a-avatar :style="{ background: '#667eea' }">{{ (selectedApiKeyUser.username || '?').charAt(0).toUpperCase() }}</a-avatar>
-          <div>
+          <a-avatar :style="{ background: '#007aff' }">{{ (selectedApiKeyUser.username || '?').charAt(0).toUpperCase() }}</a-avatar>
+          <div class="api-key-user-meta">
             <div class="api-key-user-name">{{ selectedApiKeyUser.username }}</div>
             <div class="api-key-user-email">{{ selectedApiKeyUser.email || '未设置邮箱' }}</div>
           </div>
+          <a-button type="link" class="api-key-log-btn" @click="viewUserLogs(selectedApiKeyUser)">查看请求日志</a-button>
         </div>
-        <a-button v-if="selectedApiKeyUser" type="link" @click="viewUserLogs(selectedApiKeyUser)">查看请求日志</a-button>
         <a-alert v-if="apiKeyError" type="error" message="获取 API Key 失败，请重新打开或刷新" show-icon />
         <a-table
           v-if="selectedApiKeyUser && !apiKeyError"
@@ -800,6 +800,10 @@ export default {
     apiKeyDrawerTitle() {
       if (!this.selectedApiKeyUser) return '用户 API Key 用量'
       return `API Key 用量 - ${this.selectedApiKeyUser.username || `#${this.selectedApiKeyUser.id}`}`
+    },
+    displayPriceRuleColumns() {
+      if (!this.isMobile) return this.priceRuleColumns
+      return this.priceRuleColumns.map(col => (col.fixed ? { ...col, fixed: undefined } : col))
     }
   },
   mounted() {
@@ -1201,72 +1205,121 @@ export default {
 .api-key-user-summary {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
+  padding: 12px 14px;
   margin-bottom: 12px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  border-radius: 12px;
 }
-.api-key-user-name { font-weight: 600; }
-.api-key-user-email, .api-key-group-series { color: #8c8c8c; font-size: 12px; }
-.api-key-usage-line { white-space: nowrap; line-height: 1.8; }
-.api-key-cost { color: #fa8c16; }
-.api-key-table { margin-top: 12px; }
+.api-key-user-meta {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.api-key-user-name {
+  font-weight: 600;
+  color: var(--ios-label-primary, #1c1c1e);
+  overflow-wrap: anywhere;
+}
+.api-key-user-email,
+.api-key-group-series {
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.api-key-log-btn {
+  padding: 0 8px;
+  margin-left: auto;
+}
+.api-key-usage-line {
+  white-space: nowrap;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
+}
+.api-key-cost {
+  color: var(--ios-orange, #c96a00);
+  font-weight: 600;
+}
+.api-key-table {
+  margin-top: 12px;
+}
 
 .user-manage-page {
+  padding: 0;
+
   .stat-row {
-    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+
+    /deep/ .ant-col {
+      display: flex;
+    }
 
     .stat-card {
-      border-radius: 12px;
-      border: none;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-      overflow: hidden;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        height: 3px;
-        width: 100%;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-      }
+      width: 100%;
+      border-radius: 18px;
+      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+      transition: box-shadow 0.2s ease, background-color 0.2s ease;
 
       &:hover {
-        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
-        transform: translateY(-4px);
+        background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
+        box-shadow: var(--card-hover-shadow, 0 10px 28px -12px rgba(15, 23, 42, 0.14)), var(--ios-specular-top);
+      }
+
+      /deep/ .ant-card-body {
+        padding: 16px 18px;
       }
 
       /deep/ .ant-statistic-title {
-        color: #8c8c8c;
-        font-size: 13px;
-        margin-bottom: 12px;
+        color: var(--ios-label-tertiary, #6e6e73);
+        font-size: 12.5px;
+        font-weight: 500;
+        margin-bottom: 8px;
       }
 
       /deep/ .ant-statistic-content {
-        font-weight: 600;
+        color: var(--ios-label-primary, #1c1c1e);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /deep/ .ant-statistic-content-prefix {
+        margin-right: 6px;
+        font-size: 18px;
+        opacity: 0.85;
       }
     }
   }
 
   .table-card {
-    border-radius: 12px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    border-radius: 18px;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
-      .table-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
+    .table-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      margin-bottom: 16px;
 
       .toolbar-title {
         font-size: 16px;
-        font-weight: 600;
-        color: #1a1a2e;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ios-label-primary, #1c1c1e);
       }
 
       .search-input {
-        width: 280px;
+        width: 260px;
+        max-width: 100%;
       }
     }
   }
@@ -1275,10 +1328,11 @@ export default {
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
 
     .user-name {
       font-weight: 500;
-      max-width: 140px;
+      max-width: 132px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -1286,12 +1340,12 @@ export default {
       vertical-align: middle;
 
       &-link {
-        color: #667eea;
+        color: var(--ios-blue, #007aff);
         cursor: pointer;
-        transition: all 0.2s;
+        transition: color 0.16s ease;
 
         &:hover {
-          color: #764ba2;
+          color: var(--ios-blue-hover, #0066d6);
           text-decoration: underline;
         }
       }
@@ -1302,7 +1356,7 @@ export default {
     line-height: 1.4;
 
     .agent-scope-name {
-      color: #262626;
+      color: var(--ios-label-primary, #1c1c1e);
       font-weight: 500;
       max-width: 160px;
       overflow: hidden;
@@ -1311,36 +1365,51 @@ export default {
     }
 
     .agent-scope-meta {
-      color: #8c8c8c;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
     }
   }
 
+  .subscription-cell {
+    font-size: 12px;
+  }
+
+  .subscription-meta {
+    margin-top: 4px;
+    color: var(--ios-label-tertiary, #6e6e73);
+    font-variant-numeric: tabular-nums;
+  }
+
   .source-domain {
-    color: #4b5563;
-    font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+    color: var(--ios-label-secondary, #48484a);
+    font-family: var(--ios-font-mono);
     font-size: 12px;
   }
 
   .balance-text {
-    font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
-    font-weight: 500;
-    color: #fa8c16;
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ios-orange, #c96a00);
   }
 
   .image-credit-text {
-    font-family: 'SF Mono', 'Monaco', 'Menlo', monospace;
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
-    color: #722ed1;
+    color: var(--ios-indigo, #5856d6);
   }
 
   .price-adjustment-section {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
   }
 
   .price-adjustment-section-title {
     margin-bottom: 12px;
-    color: #1f2937;
+    padding-left: 10px;
+    border-left: 3px solid var(--ios-blue, #007aff);
+    color: var(--ios-label-primary, #1c1c1e);
     font-size: 15px;
     font-weight: 700;
   }
@@ -1348,14 +1417,15 @@ export default {
   .price-rule-form {
     padding: 16px;
     margin-bottom: 16px;
-    background: #fafafa;
-    border: 1px solid #f0f0f0;
-    border-radius: 8px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    border-radius: 14px;
   }
 
   .price-rule-actions {
     display: flex;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -1364,11 +1434,12 @@ export default {
   }
 
   .time-text {
-    font-size: 13px;
-    color: #595959;
+    font-size: 12.5px;
+    color: var(--ios-label-secondary, #48484a);
+    font-variant-numeric: tabular-nums;
 
     &.muted {
-      color: #bfbfbf;
+      color: var(--ios-label-quaternary, #8e8e93);
     }
   }
 
@@ -1376,37 +1447,35 @@ export default {
     background: transparent;
 
     .ant-table-thead > tr > th {
-      background: #f8fafc;
+      background: rgba(242, 245, 250, 0.72);
       font-weight: 600;
-      color: #475569;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 16px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      padding: 12px 14px;
     }
 
     .ant-table-tbody > tr > td {
-      padding: 16px;
-      border-bottom: 1px solid #f1f5f9;
-      transition: all 0.2s;
+      padding: 13px 14px;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      transition: background-color 0.14s ease;
     }
 
     .ant-table-tbody > tr:hover > td {
-      background: rgba(102, 126, 234, 0.04) !important;
+      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
     }
 
-    // 修复 fixed 列的阴影和边框
     .ant-table-header-column {
       width: 100%;
     }
   }
 
-  // 优化滚动条样式
   /deep/ .ant-table-body {
     &::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     &::-webkit-scrollbar-thumb {
-      background: #e2e8f0;
+      background: rgba(60, 60, 67, 0.18);
       border-radius: 10px;
     }
     &::-webkit-scrollbar-track {
@@ -1420,36 +1489,34 @@ export default {
 
   @media (max-width: 768px) {
     .stat-row {
-      margin-bottom: 12px;
-
-      /deep/ .ant-col {
-        margin-bottom: 12px;
-      }
+      margin-bottom: 14px;
 
       .stat-card {
-        border-radius: 8px;
-
-        &:hover {
-          transform: none;
-        }
+        border-radius: 16px;
 
         /deep/ .ant-card-body {
-          padding: 14px;
+          padding: 12px 14px;
         }
 
         /deep/ .ant-statistic-title {
-          margin-bottom: 8px;
+          margin-bottom: 6px;
           font-size: 12px;
         }
 
         /deep/ .ant-statistic-content {
           font-size: 20px;
+          word-break: break-word;
+        }
+
+        /deep/ .ant-statistic-content-prefix {
+          font-size: 15px;
+          margin-right: 4px;
         }
       }
     }
 
     .table-card {
-      border-radius: 8px;
+      border-radius: 16px;
 
       /deep/ .ant-card-body {
         padding: 14px;
@@ -1458,7 +1525,7 @@ export default {
       .table-toolbar {
         flex-direction: column;
         align-items: stretch;
-        gap: 12px;
+        gap: 10px;
         margin-bottom: 14px;
 
         .search-input {
@@ -1474,11 +1541,11 @@ export default {
     }
 
     .mobile-user-card {
-      background: #fff;
-      border: 1px solid #edf0f5;
-      border-radius: 8px;
+      background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
+      border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      border-radius: 14px;
       padding: 14px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--ios-specular-top);
     }
 
     .mobile-user-header {
@@ -1490,7 +1557,7 @@ export default {
 
     .mobile-user-main {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
       min-width: 0;
       flex: 1;
@@ -1503,7 +1570,7 @@ export default {
 
     .mobile-user-name {
       display: block;
-      color: #667eea;
+      color: var(--ios-blue, #007aff);
       font-size: 15px;
       font-weight: 600;
       line-height: 1.35;
@@ -1511,8 +1578,8 @@ export default {
     }
 
     .mobile-user-email {
-      margin-top: 3px;
-      color: #64748b;
+      margin-top: 2px;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
       line-height: 1.4;
       overflow-wrap: anywhere;
@@ -1536,28 +1603,31 @@ export default {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
       margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      padding: 10px 12px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 12px;
     }
 
     .mobile-field,
     .mobile-subscription {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
       min-width: 0;
-      color: #262626;
+      color: var(--ios-label-primary, #1c1c1e);
       font-size: 13px;
+      overflow-wrap: anywhere;
     }
 
     .mobile-field-label {
-      color: #8c8c8c;
-      font-size: 12px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-size: 11.5px;
     }
 
     .mobile-full-field,
     .mobile-subscription {
       margin-top: 10px;
+      padding: 0 2px;
     }
 
     .mobile-full-field .source-domain {
@@ -1570,8 +1640,9 @@ export default {
       flex-direction: column;
       align-items: flex-start;
       gap: 4px;
-      color: #64748b;
+      color: var(--ios-label-tertiary, #6e6e73);
       font-size: 12px;
+      font-variant-numeric: tabular-nums;
 
       /deep/ .ant-tag {
         margin-right: 0;
@@ -1584,14 +1655,17 @@ export default {
       gap: 8px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid #f0f2f5;
+      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 
       /deep/ .ant-btn {
         width: 100%;
         min-width: 0;
+        height: 32px;
         padding: 0 6px;
+        font-size: 12px;
         overflow: hidden;
         text-overflow: ellipsis;
+        white-space: nowrap;
       }
     }
 
@@ -1602,33 +1676,47 @@ export default {
     }
 
     .mobile-empty {
-      padding: 36px 12px;
-      color: #8c8c8c;
+      padding: 32px 12px;
+      color: var(--ios-label-tertiary, #6e6e73);
       text-align: center;
-      background: #fafafa;
-      border-radius: 8px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 12px;
     }
 
-    /deep/ .ant-modal {
-      max-width: calc(100vw - 24px);
-      margin: 12px auto;
+    .price-rule-form {
+      padding: 12px;
     }
 
-    /deep/ .ant-modal-body {
-      padding: 16px;
-      max-height: calc(100vh - 180px);
-      overflow-y: auto;
+    .price-rule-actions /deep/ .ant-btn {
+      flex: 1;
     }
   }
 
   @media (max-width: 420px) {
-    .stat-row /deep/ .ant-col {
-      width: 100%;
+    .stat-row {
+      .stat-card {
+        /deep/ .ant-card-body {
+          padding: 10px 12px;
+        }
+
+        /deep/ .ant-statistic-title {
+          font-size: 11.5px;
+        }
+
+        /deep/ .ant-statistic-content {
+          font-size: 18px;
+        }
+      }
     }
 
-    .mobile-field-grid,
+    .mobile-field-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+    }
+
     .mobile-action-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

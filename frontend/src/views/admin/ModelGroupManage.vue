@@ -13,10 +13,22 @@
 
     <a-card :bordered="false" class="group-card">
       <div class="filter-bar">
-        <a-select v-model="filters.model_series" allow-clear placeholder="全部模型系列" style="width: 180px" @change="fetchGroups">
+        <a-select
+          v-model="filters.model_series"
+          allow-clear
+          placeholder="全部模型系列"
+          class="filter-select-series"
+          @change="fetchGroups"
+        >
           <a-select-option v-for="item in seriesOptions" :key="item.value" :value="item.value">{{ item.label }}</a-select-option>
         </a-select>
-        <a-select v-model="filters.enabled" allow-clear placeholder="全部状态" style="width: 140px" @change="fetchGroups">
+        <a-select
+          v-model="filters.enabled"
+          allow-clear
+          placeholder="全部状态"
+          class="filter-select-status"
+          @change="fetchGroups"
+        >
           <a-select-option :value="1">启用</a-select-option>
           <a-select-option :value="0">禁用</a-select-option>
         </a-select>
@@ -27,7 +39,7 @@
         :loading="loading"
         row-key="id"
         :pagination="false"
-        :scroll="{ x: 980 }"
+        :scroll="{ x: 1220 }"
       >
         <template slot="series" slot-scope="text">
           <a-tag :color="getSeriesColor(text)">{{ getSeriesLabel(text) }}</a-tag>
@@ -46,7 +58,8 @@
           <a-space>
             <a @click="openEdit(record)">编辑</a>
             <a v-if="!record.is_default && record.enabled" @click="makeDefault(record)">设为默认</a>
-            <a-popconfirm title="确定删除该分组吗？" ok-text="确定" cancel-text="取消" @confirm="removeGroup(record)">
+            <a-popconfirm ok-text="确定" cancel-text="取消" @confirm="removeGroup(record)">
+              <span slot="title" class="delete-confirm-text">{{ deleteConfirmTitle(record) }}</span>
               <a class="danger-link">删除</a>
             </a-popconfirm>
           </a-space>
@@ -75,12 +88,12 @@
           <a-input v-model="form.name" placeholder="例如 特惠分组" />
         </a-form-model-item>
         <a-row :gutter="16">
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-model-item label="分组倍率">
               <a-input-number v-model="form.multiplier" :min="0.001" :max="100" :step="0.1" :precision="3" style="width: 100%" />
             </a-form-model-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-model-item label="排序">
               <a-input-number v-model="form.sort_order" :min="0" :max="9999" style="width: 100%" />
             </a-form-model-item>
@@ -114,27 +127,41 @@ export default {
       loading: false,
       saving: false,
       groups: [],
+      allGroups: [],
       filters: { model_series: undefined, enabled: undefined },
       modalVisible: false,
       editingId: null,
       form: this.defaultForm(),
       seriesOptions: MODEL_SERIES_OPTIONS,
-      columns: [
+      isMobile: false
+    }
+  },
+  computed: {
+    columns() {
+      return [
         { title: '名称', dataIndex: 'name', key: 'name', width: 180 },
         { title: '编码', dataIndex: 'code', key: 'code', width: 160 },
         { title: '系列', dataIndex: 'model_series', key: 'series', width: 130, scopedSlots: { customRender: 'series' } },
         { title: '倍率', dataIndex: 'multiplier', key: 'multiplier', width: 100, scopedSlots: { customRender: 'multiplier' } },
         { title: '默认', dataIndex: 'is_default', key: 'default', width: 90, scopedSlots: { customRender: 'default' } },
         { title: '状态', dataIndex: 'enabled', key: 'enabled', width: 90, scopedSlots: { customRender: 'enabled' } },
-        { title: '说明', dataIndex: 'description', key: 'description', ellipsis: true },
-        { title: '操作', key: 'action', width: 220, fixed: 'right', scopedSlots: { customRender: 'action' } }
+        { title: '说明', dataIndex: 'description', key: 'description', width: 240, ellipsis: true },
+        { title: '操作', key: 'action', width: 220, ...(this.isMobile ? {} : { fixed: 'right' }), scopedSlots: { customRender: 'action' } }
       ]
     }
   },
   mounted() {
+    this.updateViewport()
+    window.addEventListener('resize', this.updateViewport)
     this.fetchGroups()
   },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.updateViewport)
+  },
   methods: {
+    updateViewport() {
+      this.isMobile = window.innerWidth <= 768
+    },
     defaultForm() {
       return {
         model_series: 'other',
@@ -155,6 +182,7 @@ export default {
         })
         const data = res.data || []
         const list = Array.isArray(data) ? data : (data.list || [])
+        this.allGroups = list
         this.groups = this.filters.enabled == null
           ? list
           : list.filter(item => Number(item.enabled) === Number(this.filters.enabled))
@@ -207,6 +235,23 @@ export default {
       this.$message.success('模型分组已删除')
       this.fetchGroups()
     },
+    deleteConfirmTitle(record) {
+      const messages = [`确定删除「${record.name}」分组吗？`]
+      const mappingCount = Number(record.mapping_count || 0)
+      const keyCount = Number(record.key_count || 0)
+      if (mappingCount > 0) messages.push(`${mappingCount} 条模型映射会被删除`)
+      if (keyCount > 0) messages.push(`${keyCount} 个专属 API Key 将无法使用，需重新选择分组`)
+      if (Number(record.is_default)) {
+        if (mappingCount > 0) {
+          messages.push('默认组仍有映射，需先切换默认组才能删除')
+        } else if (this.allGroups.some(item => item.model_series === record.model_series && item.id !== record.id)) {
+          messages.push('该系列还有其他分组，需先切换默认组再删除')
+        } else {
+          messages.push('该系列仅此分组，可删除；删除后如需使用该系列请重新创建分组')
+        }
+      }
+      return messages.join('；')
+    },
     getSeriesLabel(value) {
       return getModelSeriesLabel(value)
     },
@@ -222,19 +267,124 @@ export default {
 </script>
 
 <style lang="less" scoped>
-.model-group-page { padding: 24px; }
-.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.page-title { margin: 0; font-weight: 700; }
-.page-subtitle { margin: 6px 0 0; color: #64748b; }
-.page-actions { display: flex; gap: 8px; }
-.group-card { margin-bottom: 16px; }
-.filter-bar { display: flex; gap: 10px; margin-bottom: 16px; }
-.multiplier { color: #0f766e; }
-.muted { color: #94a3b8; }
-.danger-link { color: #f5222d; }
+.model-group-page {
+  padding: 0;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ios-label-primary, #1c1c1e);
+  line-height: 1.25;
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ios-label-tertiary, #6e6e73);
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.group-card {
+  margin-bottom: 16px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filter-select-series {
+  width: 180px;
+  max-width: 100%;
+}
+
+.filter-select-status {
+  width: 140px;
+  max-width: 100%;
+}
+
+.multiplier {
+  color: var(--ios-blue, #007aff);
+  font-family: var(--ios-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--ios-label-quaternary, #8e8e93);
+}
+
+.danger-link {
+  color: var(--ios-red, #d70015);
+}
+
+.delete-confirm-text {
+  display: inline-block;
+  max-width: 320px;
+  white-space: normal;
+}
+
 @media (max-width: 768px) {
-  .model-group-page { padding: 16px; }
-  .page-header { align-items: flex-start; gap: 12px; flex-direction: column; }
-  .filter-bar { flex-wrap: wrap; }
+  .model-group-page {
+    padding: 0;
+  }
+
+  .page-header {
+    padding: 14px;
+    border-radius: 16px;
+    align-items: stretch;
+    gap: 10px;
+    flex-direction: column;
+    margin-bottom: 14px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .page-actions {
+    width: 100%;
+
+    /deep/ .ant-btn {
+      flex: 1 1 120px;
+    }
+  }
+
+  .filter-bar {
+    gap: 8px;
+  }
+
+  .filter-select-series,
+  .filter-select-status {
+    width: 100%;
+  }
+
+  .delete-confirm-text {
+    max-width: ~"calc(100vw - 88px)";
+  }
 }
 </style>

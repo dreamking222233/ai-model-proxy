@@ -1,11 +1,7 @@
 <template>
   <div id="app">
-    <!-- Global Aurora Background -->
-    <div class="global-aurora-bg">
-      <div class="blob blob-1"></div>
-      <div class="blob blob-2"></div>
-      <div class="blob blob-3"></div>
-    </div>
+    <!-- 静态柔光环境底色（零动画、零滤镜，提供 iOS 毛玻璃通透层次） -->
+    <div class="global-aurora-bg"></div>
     <router-view />
   </div>
 </template>
@@ -17,75 +13,42 @@ export default {
 </script>
 
 <style>
-:root {
-  --primary-color: #667eea;
-  --primary-dark: #764ba2;
-  --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --primary-gradient-hover: linear-gradient(135deg, #7b8ff0 0%, #8a5fb5 100%);
-  --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-  --card-hover-shadow: 0 12px 40px rgba(102, 126, 234, 0.12);
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --card-radius: 16px;
-  --transition-normal: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-  --sidebar-bg-start: #0d0d1a;
-  --sidebar-bg-end: #0f1225;
-  --success-color: #52c41a;
-  --warning-color: #fa8c16;
-  --error-color: #f5222d;
-  --bg-color: transparent; /* Changed to transparent for global bg */
-  --text-primary: #1a1a2e;
-  --text-secondary: #8c8c8c;
-}
-
 #app {
+  min-height: 100%;
   height: 100%;
   position: relative;
 }
 
-/* Global Aurora Background Styles */
+/* 静态 iOS 柔光画布背景（低开销单层合成） */
 .global-aurora-bg {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(circle at 12% 8%, rgba(102, 126, 234, 0.14), transparent 30%),
-    radial-gradient(circle at 88% 16%, rgba(54, 207, 201, 0.12), transparent 28%),
-    radial-gradient(circle at 72% 78%, rgba(250, 140, 22, 0.08), transparent 26%),
-    linear-gradient(135deg, #f7f9fc 0%, #edf1f7 100%);
-  overflow: hidden;
-  opacity: 1;
+  background: var(--ios-ambient-bg, linear-gradient(180deg, #eef2f7 0%, #e9edf4 100%));
   pointer-events: none;
 }
 
-.global-aurora-bg .blob {
-  display: none;
-}
-
-/* Global utility classes */
 .gradient-text {
-  background: var(--primary-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--ios-blue, #007aff);
 }
 
 /* Override Ant Design default layout backgrounds */
-.ant-layout, .ant-layout-header, .ant-layout-content, .ant-layout-sider {
+.ant-layout,
+.ant-layout-header,
+.ant-layout-content,
+.ant-layout-sider {
   background: transparent !important;
 }
 
 body {
   margin: 0;
-  background-color: #f8fafc; /* 底层保底色 */
+  background-color: var(--ios-canvas-solid, #ebf0f6);
+  color: var(--ios-label-primary, #1c1c1e);
 }
 
-/* Lightweight local replacement for the Animate.css classes used by user pages. */
+/* Lightweight local replacement for Animate.css classes used by existing pages */
 .animate__animated {
-  animation-duration: 0.24s;
+  animation-duration: 0.2s;
   animation-fill-mode: both;
 }
 
@@ -94,12 +57,18 @@ body {
 .animate__fadeInDown,
 .animate__fadeInLeft,
 .animate__fadeInRight {
-  animation-name: codex-fade-in;
+  animation-name: ios-fade-in;
 }
 
-@keyframes codex-fade-in {
-  from { opacity: 0; transform: translate3d(0, 4px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes ios-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -112,5 +81,4 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
-
 </style>

@@ -11,26 +11,26 @@
       </div>
     </div>
 
-    <a-row :gutter="[16, 16]" class="stats-row">
-      <a-col :xs="24" :sm="12" :md="6">
+    <a-row :gutter="[12, 12]" class="stats-row">
+      <a-col :xs="12" :sm="12" :md="6">
         <div class="stat-card">
           <span class="stat-label">待处理</span>
           <strong class="stat-value">{{ stats.open_count || 0 }}</strong>
         </div>
       </a-col>
-      <a-col :xs="24" :sm="12" :md="6">
+      <a-col :xs="12" :sm="12" :md="6">
         <div class="stat-card stat-card--danger">
           <span class="stat-label">高风险</span>
           <strong class="stat-value">{{ stats.high_count || 0 }}</strong>
         </div>
       </a-col>
-      <a-col :xs="24" :sm="12" :md="6">
+      <a-col :xs="12" :sm="12" :md="6">
         <div class="stat-card">
           <span class="stat-label">今日风险</span>
           <strong class="stat-value">{{ stats.today_count || 0 }}</strong>
         </div>
       </a-col>
-      <a-col :xs="24" :sm="12" :md="6">
+      <a-col :xs="12" :sm="12" :md="6">
         <div class="stat-card">
           <span class="stat-label">已清理快照</span>
           <strong class="stat-value">{{ stats.purged_snapshot_count || 0 }}</strong>
@@ -40,10 +40,10 @@
 
     <div class="filter-card">
       <a-row :gutter="[12, 12]">
-        <a-col :xs="24" :sm="12" :md="4">
+        <a-col :xs="24" :sm="12" :md="8" :xl="3">
           <a-input v-model="filters.user_id" placeholder="用户 ID" allowClear @pressEnter="handleFilter" />
         </a-col>
-        <a-col :xs="24" :sm="12" :md="5">
+        <a-col :xs="24" :sm="12" :md="8" :xl="4">
           <a-select v-model="filters.category" placeholder="风险分类" allowClear style="width: 100%;">
             <a-select-option value="sexual_content">黄色内容</a-select-option>
             <a-select-option value="prompt_jailbreak">破限</a-select-option>
@@ -52,7 +52,7 @@
             <a-select-option value="student_pretext_abuse">学生伪装</a-select-option>
           </a-select>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="4">
+        <a-col :xs="24" :sm="12" :md="8" :xl="4">
           <a-select v-model="filters.risk_level" placeholder="风险等级" allowClear style="width: 100%;">
             <a-select-option value="high">高</a-select-option>
             <a-select-option value="medium">中</a-select-option>
@@ -60,14 +60,14 @@
             <a-select-option value="blocked">已阻断</a-select-option>
           </a-select>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="4">
+        <a-col :xs="24" :sm="12" :md="8" :xl="4">
           <a-select v-model="filters.status" placeholder="处理状态" allowClear style="width: 100%;">
             <a-select-option value="open">待处理</a-select-option>
             <a-select-option value="reviewed">已处理</a-select-option>
             <a-select-option value="ignored">已忽略</a-select-option>
           </a-select>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="4">
+        <a-col :xs="24" :sm="12" :md="8" :xl="4">
           <a-select v-model="filters.source" placeholder="来源" allowClear style="width: 100%;">
             <a-select-option value="keyword">关键词</a-select-option>
             <a-select-option value="model_report">模型标记</a-select-option>
@@ -75,7 +75,7 @@
             <a-select-option value="output_scan">输出检测</a-select-option>
           </a-select>
         </a-col>
-        <a-col :xs="24" :sm="12" :md="3">
+        <a-col :xs="24" :sm="12" :md="8" :xl="5">
           <div class="filter-actions">
             <a-button type="primary" icon="search" @click="handleFilter">搜索</a-button>
             <a-button icon="undo" @click="handleReset">重置</a-button>
@@ -86,12 +86,12 @@
 
     <div class="table-card">
       <a-table
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="items"
         :pagination="pagination"
         :loading="loading"
         row-key="event_id"
-        :scroll="{ x: 1380 }"
+        :scroll="{ x: 1490 }"
         @change="handleTableChange"
       >
         <template slot="risk_level" slot-scope="text">
@@ -112,7 +112,7 @@
           </a-tooltip>
         </template>
         <template slot="created_at" slot-scope="text">
-          <span>{{ formatDate(text) }}</span>
+          <span class="time-text">{{ formatDate(text) }}</span>
         </template>
         <template slot="action" slot-scope="text, record">
           <a-button type="link" size="small" @click="openDetail(record)">详情</a-button>
@@ -123,7 +123,7 @@
     <a-drawer
       title="风险事件详情"
       :visible="detailVisible"
-      width="760"
+      :width="drawerWidth"
       @close="detailVisible = false"
     >
       <a-spin :spinning="detailLoading">
@@ -162,7 +162,7 @@
             <a-form-model-item label="处理备注">
               <a-textarea v-model="reviewForm.review_note" :rows="3" />
             </a-form-model-item>
-            <a-button type="primary" :loading="reviewLoading" @click="submitReview">保存处理</a-button>
+            <a-button type="primary" class="review-submit-btn" :loading="reviewLoading" @click="submitReview">保存处理</a-button>
           </a-form-model>
         </div>
       </a-spin>
@@ -188,6 +188,7 @@ export default {
       detailLoading: false,
       reviewLoading: false,
       detailVisible: false,
+      isMobile: false,
       items: [],
       stats: {},
       detail: {},
@@ -221,10 +222,27 @@ export default {
       ]
     }
   },
+  computed: {
+    drawerWidth() {
+      return this.isMobile ? '100%' : 760
+    },
+    displayColumns() {
+      if (!this.isMobile) return this.columns
+      return this.columns.map(col => (col.fixed ? { ...col, fixed: undefined } : col))
+    }
+  },
   mounted() {
+    this.updateViewport()
+    window.addEventListener('resize', this.updateViewport)
     this.refreshAll()
   },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.updateViewport)
+  },
   methods: {
+    updateViewport() {
+      this.isMobile = window.innerWidth <= 768
+    },
     async refreshAll() {
       await Promise.all([this.fetchStats(), this.fetchList()])
     },
@@ -345,88 +363,271 @@ export default {
 
 <style lang="less" scoped>
 .security-risk-page {
-  padding: 24px;
-}
-.page-header,
-.filter-card,
-.table-card,
-.stat-card {
-  background: #fff;
-  border-radius: 8px;
-  border: 1px solid #edf0f5;
-}
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 24px;
-  margin-bottom: 16px;
-}
-.page-title {
-  margin: 0;
-  font-size: 22px;
-}
-.page-desc {
-  color: #8c8c8c;
-}
-.header-actions,
-.filter-actions {
-  display: flex;
-  gap: 8px;
-}
-.stats-row {
-  margin-bottom: 16px;
-}
-.stat-card {
-  padding: 18px 20px;
-}
-.stat-card--danger {
-  border-color: #ffccc7;
-}
-.stat-label {
-  display: block;
-  color: #8c8c8c;
-}
-.stat-value {
-  display: block;
-  margin-top: 8px;
-  font-size: 28px;
-}
-.filter-card,
-.table-card {
-  padding: 16px;
-  margin-bottom: 16px;
-}
-.ellipsis {
-  display: inline-block;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.detail-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.detail-meta span {
-  display: block;
-  color: #8c8c8c;
-  margin-bottom: 4px;
-}
-.section-title {
-  margin: 18px 0 8px;
-  font-size: 15px;
-}
-.json-box,
-.text-box {
-  max-height: 260px;
-  overflow: auto;
-  padding: 12px;
-  background: #f7f8fa;
-  border: 1px solid #edf0f5;
-  border-radius: 6px;
-  white-space: pre-wrap;
-  word-break: break-word;
+  padding: 0;
+
+  .page-header,
+  .filter-card,
+  .table-card,
+  .stat-card {
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border-radius: 18px;
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.25;
+  }
+
+  .page-desc {
+    display: block;
+    margin-top: 3px;
+    font-size: 13px;
+    color: var(--ios-label-tertiary, #6e6e73);
+  }
+
+  .header-actions,
+  .filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-actions {
+    justify-content: flex-end;
+  }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+
+    /deep/ .ant-col {
+      display: flex;
+    }
+  }
+
+  .stat-card {
+    width: 100%;
+    height: 100%;
+    padding: 16px 18px;
+  }
+
+  .stat-card--danger {
+    border-color: rgba(255, 59, 48, 0.25);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 59, 48, 0.06) 100%);
+
+    .stat-value {
+      color: var(--ios-red, #d70015);
+    }
+  }
+
+  .stat-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ios-label-tertiary, #6e6e73);
+  }
+
+  .stat-value {
+    display: block;
+    margin-top: 6px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ios-label-primary, #1c1c1e);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .filter-card,
+  .table-card {
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+
+  .table-card {
+    margin-bottom: 0;
+  }
+
+  /deep/ .ant-table {
+    .ant-table-thead > tr > th {
+      background: rgba(242, 245, 250, 0.72);
+      color: var(--ios-label-tertiary, #6e6e73);
+      font-weight: 600;
+      font-size: 12px;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
+
+    .ant-table-tbody > tr > td {
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ant-table-tbody > tr:hover > td {
+      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
+    }
+  }
+
+  .time-text {
+    color: var(--ios-label-secondary, #48484a);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ellipsis {
+    display: inline-block;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  .detail-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    > div {
+      padding: 10px 12px;
+      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      border-radius: 12px;
+      min-width: 0;
+    }
+
+    span {
+      display: block;
+      font-size: 12px;
+      color: var(--ios-label-tertiary, #6e6e73);
+      margin-bottom: 4px;
+    }
+
+    code,
+    b {
+      font-size: 13px;
+      color: var(--ios-label-primary, #1c1c1e);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+
+    code {
+      font-family: var(--ios-font-mono);
+      font-size: 12px;
+    }
+  }
+
+  .section-title {
+    margin: 18px 0 8px;
+    padding-left: 10px;
+    border-left: 3px solid var(--ios-blue, #007aff);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.3;
+  }
+
+  .json-box,
+  .text-box {
+    max-height: 260px;
+    overflow: auto;
+    padding: 12px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    border-radius: 12px;
+    font-family: var(--ios-font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ios-label-primary, #1c1c1e);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  @media (max-width: 768px) {
+    .page-header,
+    .filter-card,
+    .table-card,
+    .stat-card {
+      padding: 14px;
+      border-radius: 16px;
+    }
+
+    .page-title {
+      font-size: 19px;
+    }
+
+    .page-desc {
+      font-size: 12.5px;
+    }
+
+    .header-actions {
+      width: 100%;
+
+      /deep/ .ant-btn {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+
+    .stat-value {
+      font-size: 22px;
+    }
+
+    .filter-actions {
+      justify-content: flex-start;
+
+      /deep/ .ant-btn {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+
+    .ellipsis {
+      max-width: 180px;
+    }
+
+    .detail-meta {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .json-box,
+    .text-box {
+      padding: 10px;
+      font-size: 11.5px;
+      max-height: 220px;
+    }
+
+    .review-submit-btn {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .stat-card {
+      padding: 12px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+    }
+  }
 }
 </style>

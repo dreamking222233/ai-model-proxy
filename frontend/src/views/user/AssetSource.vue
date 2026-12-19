@@ -3,14 +3,14 @@
     <div class="summary-grid">
       <div class="summary-item balance">
         <div class="summary-icon"><a-icon type="wallet" /></div>
-        <div>
+        <div class="summary-body">
           <div class="summary-label">当前余额</div>
           <div class="summary-value">$ {{ formatMoney(balanceInfo.balance) }}</div>
         </div>
       </div>
       <div class="summary-item image">
         <div class="summary-icon"><a-icon type="picture" /></div>
-        <div>
+        <div class="summary-body">
           <div class="summary-label">图片积分</div>
           <div class="summary-value">{{ formatCredits(balanceInfo.image_credit_balance) }}</div>
         </div>
@@ -21,17 +21,17 @@
       <div class="table-toolbar">
         <div class="toolbar-title">资产明细</div>
         <div class="toolbar-actions">
-          <a-select v-model="filters.asset_type" style="width: 140px" @change="handleFilterChange">
+          <a-select v-model="filters.asset_type" class="filter-select" @change="handleFilterChange">
             <a-select-option value="all">全部资产</a-select-option>
             <a-select-option value="balance">余额</a-select-option>
             <a-select-option value="image_credit">图片积分</a-select-option>
           </a-select>
-          <a-select v-model="filters.direction" style="width: 140px" @change="handleFilterChange">
+          <a-select v-model="filters.direction" class="filter-select" @change="handleFilterChange">
             <a-select-option value="all">全部变动</a-select-option>
             <a-select-option value="increase">增加</a-select-option>
             <a-select-option value="decrease">减少</a-select-option>
           </a-select>
-          <a-button :loading="loading" @click="fetchRecords">
+          <a-button class="refresh-btn" :loading="loading" @click="fetchRecords">
             <a-icon type="reload" /> 刷新
           </a-button>
         </div>
@@ -43,7 +43,7 @@
         :data-source="records"
         :loading="loading"
         :pagination="pagination"
-        :scroll="{ x: 860 }"
+        :scroll="{ x: 1050 }"
         @change="handleTableChange"
       >
         <template slot="amount" slot-scope="text, record">
@@ -182,29 +182,42 @@ export default {
 .asset-source-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding: 0;
 }
 
 .summary-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .summary-item {
-  min-height: 96px;
+  min-width: 0;
+  min-height: 92px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  gap: 14px;
+  padding: 18px 20px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 
   &.balance .summary-icon {
-    color: #1d4ed8;
-    background: #eff6ff;
+    color: var(--ios-blue, #007aff);
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
   }
+
+  &.image .summary-icon {
+    color: var(--ios-indigo, #5856d6);
+    background: var(--ios-indigo-tint, rgba(88, 86, 214, 0.11));
+  }
+}
+
+.summary-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .summary-icon {
@@ -214,97 +227,155 @@ export default {
   align-items: center;
   justify-content: center;
   flex: 0 0 44px;
-  border-radius: 8px;
-  font-size: 22px;
+  border-radius: 12px;
+  font-size: 20px;
 }
 
 .summary-label {
-  color: #64748b;
+  color: var(--ios-label-tertiary, #6e6e73);
   font-size: 13px;
+  font-weight: 500;
   margin-bottom: 4px;
 }
 
 .summary-value {
-  color: #0f172a;
+  color: var(--ios-label-primary, #1c1c1e);
   font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  word-break: break-all;
 }
 
 .table-panel {
-  border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
 }
 
 .table-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 }
 
 .toolbar-title {
   font-size: 16px;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--ios-label-primary, #1c1c1e);
+  letter-spacing: -0.01em;
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
+.filter-select {
+  width: 136px;
+}
+
 .amount-increase {
-  color: #16a34a;
-  font-weight: 700;
+  color: var(--ios-green, #248a3d);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .amount-decrease {
-  color: #dc2626;
-  font-weight: 700;
+  color: var(--ios-red, #d70015);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .source-text {
-  color: #0f172a;
+  color: var(--ios-label-primary, #1c1c1e);
   font-weight: 600;
 }
 
 .remark-text {
-  color: #475569;
+  color: var(--ios-label-secondary, #48484a);
 }
 
 .range-text {
-  color: #475569;
+  color: var(--ios-label-secondary, #48484a);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 
   .anticon {
     margin: 0 6px;
-    color: #94a3b8;
+    color: var(--ios-label-quaternary, #8e8e93);
+    font-size: 11px;
   }
 }
 
 .time-text {
-  color: #64748b;
+  color: var(--ios-label-tertiary, #6e6e73);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 768px) {
   .summary-grid {
-    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .summary-item {
+    min-height: auto;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .summary-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    font-size: 18px;
+  }
+
+  .summary-value {
+    font-size: 20px;
+  }
+
+  .table-panel {
+    border-radius: 16px;
   }
 
   .table-toolbar {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 10px;
   }
 
   .toolbar-actions {
     width: 100%;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .filter-select {
+    width: 100%;
+  }
+
+  .refresh-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .summary-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

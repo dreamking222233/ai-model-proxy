@@ -18,7 +18,7 @@
     <!-- Health Check Config Card -->
     <a-card class="health-check-card" :bordered="false">
       <div slot="title" class="card-title">
-        <a-icon type="heart" class="title-icon pulse" />
+        <a-icon type="heart" class="title-icon" />
         健康检查配置
       </div>
       <div slot="extra">
@@ -32,8 +32,8 @@
         </a-tag>
       </div>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="clock-circle" />
@@ -53,7 +53,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="message" />
@@ -70,7 +70,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="dollar" />
@@ -92,7 +92,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="code" />
@@ -116,8 +116,8 @@
         </a-col>
       </a-row>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="disconnect" />
@@ -137,7 +137,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="gift" />
@@ -159,7 +159,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="retweet" />
@@ -179,7 +179,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="reload" />
@@ -229,8 +229,8 @@
         </a-tag>
       </div>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="cloud-server" />
@@ -247,7 +247,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="eye" />
@@ -264,7 +264,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="history" />
@@ -281,7 +281,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="clock-circle" />
@@ -299,8 +299,8 @@
         </a-col>
       </a-row>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="clock-circle" />
@@ -316,7 +316,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="calculator" />
@@ -334,8 +334,8 @@
         </a-col>
       </a-row>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="branches" />
@@ -352,7 +352,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="deployment-unit" />
@@ -371,7 +371,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="profile" />
@@ -387,7 +387,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="eye" />
@@ -406,8 +406,8 @@
         </a-col>
       </a-row>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="history" />
@@ -427,7 +427,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="fund" />
@@ -448,7 +448,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="sync" />
@@ -467,8 +467,8 @@
         </a-col>
       </a-row>
 
-      <a-row :gutter="24" class="config-row">
-        <a-col :span="6">
+      <a-row :gutter="16" class="config-row">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="database" />
@@ -485,7 +485,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="eye" />
@@ -502,7 +502,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="clock-circle" />
@@ -522,7 +522,7 @@
             </div>
           </div>
         </a-col>
-        <a-col :span="6">
+        <a-col :xs="24" :sm="12" :lg="6" class="config-col">
           <div class="config-item">
             <div class="config-label">
               <a-icon type="filter" />
@@ -564,6 +564,7 @@
         :data-source="configList"
         :loading="loading"
         :pagination="false"
+        :scroll="{ x: 1080 }"
         row-key="id"
         size="middle"
         :row-class-name="(record, index) => index % 2 === 0 ? 'table-row-light' : 'table-row-dark'"
@@ -993,195 +994,211 @@ export default {
 
 <style lang="less" scoped>
 .system-config-page {
-  padding: 24px;
-  background: #f0f2f5;
-  min-height: calc(100vh - 64px);
+  padding: 0;
 
   .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
-    padding: 24px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 16px;
-    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.25);
-    animation: slideDown 0.6s ease-out;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
 
     .header-content {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 12px;
+      min-width: 0;
 
       .header-icon {
-        font-size: 48px;
-        color: white;
-        animation: rotate 3s linear infinite;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+        color: var(--ios-blue, #007aff);
+        font-size: 20px;
+        flex-shrink: 0;
       }
 
       .page-title {
         margin: 0;
-        font-size: 28px;
+        font-size: 22px;
         font-weight: 700;
-        color: white;
-        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        letter-spacing: -0.025em;
+        color: var(--ios-label-primary, #1c1c1e);
+        line-height: 1.25;
       }
 
       .page-subtitle {
-        margin: 4px 0 0 0;
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.9);
+        margin: 3px 0 0 0;
+        font-size: 13px;
+        color: var(--ios-label-tertiary, #6e6e73);
       }
     }
 
     .refresh-btn {
-      background: white;
-      border: none;
-      color: #667eea;
-      font-weight: 600;
-      height: 40px;
-      padding: 0 24px;
-      border-radius: 20px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-      transition: all 0.3s ease;
-
-      &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
-      }
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 10px;
+      font-weight: 500;
+      flex-shrink: 0;
     }
   }
 
   .health-check-card,
   .config-table-card {
-    border-radius: 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    margin-bottom: 24px;
-    overflow: hidden;
-    animation: fadeInUp 0.6s ease-out;
+    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-radius: 18px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    margin-bottom: 16px;
 
     /deep/ .ant-card-head {
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
-      border-bottom: 2px solid rgba(102, 126, 234, 0.15);
-      padding: 20px 24px;
+      background: transparent;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      padding: 0 20px;
+      min-height: 52px;
 
       .card-title {
         display: flex;
         align-items: center;
-        gap: 12px;
-        font-size: 18px;
+        gap: 8px;
+        font-size: 15px;
         font-weight: 600;
-        color: #667eea;
+        color: var(--ios-label-primary, #1c1c1e);
 
         .title-icon {
-          font-size: 24px;
-
-          &.pulse {
-            animation: pulse 2s ease-in-out infinite;
-          }
+          font-size: 16px;
+          color: var(--ios-blue, #007aff);
         }
       }
     }
 
     /deep/ .ant-card-body {
-      padding: 32px;
+      padding: 18px 20px;
     }
   }
 
   .config-row {
-    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 0;
+  }
 
-    &:last-child {
-      margin-bottom: 32px;
-    }
+  .config-col {
+    margin-bottom: 14px;
+    display: flex;
   }
 
   .config-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border: 0.5px solid rgba(60, 60, 67, 0.06);
+
     .config-label {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 14px;
+      gap: 6px;
+      font-size: 13px;
       font-weight: 600;
-      color: #262626;
-      margin-bottom: 12px;
+      color: var(--ios-label-primary, #1c1c1e);
+      margin-bottom: 10px;
+      line-height: 1.4;
 
       .anticon {
-        color: #667eea;
-        font-size: 16px;
+        color: var(--ios-blue, #007aff);
+        font-size: 14px;
+        flex-shrink: 0;
       }
     }
 
     .config-input {
       width: 100%;
-      border-radius: 8px;
-      transition: all 0.3s ease;
+      font-variant-numeric: tabular-nums;
+    }
 
-      &:hover {
-        border-color: #667eea;
-        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-      }
+    /deep/ .ant-input,
+    /deep/ .ant-input-number,
+    /deep/ .ant-select-selection--single {
+      min-height: 40px;
+      border-radius: 10px;
+    }
 
-      &:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-      }
+    /deep/ .ant-input-number-input {
+      height: 38px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /deep/ .ant-select-selection__rendered {
+      line-height: 38px;
+    }
+
+    /deep/ .ant-switch {
+      align-self: flex-start;
+      margin: 8px 0;
     }
 
     .config-hint {
       display: flex;
-      align-items: center;
-      gap: 6px;
+      align-items: flex-start;
+      gap: 5px;
       font-size: 12px;
-      color: #8c8c8c;
+      line-height: 1.45;
+      color: var(--ios-label-tertiary, #6e6e73);
       margin-top: 8px;
 
       .anticon {
-        color: #faad14;
+        color: var(--ios-orange-dot, #ff9500);
+        margin-top: 2px;
+        flex-shrink: 0;
       }
     }
   }
 
   .action-buttons {
     display: flex;
-    gap: 16px;
-    padding-top: 8px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 6px;
 
     .save-btn,
     .trigger-btn {
-      height: 44px;
-      padding: 0 32px;
-      border-radius: 22px;
-      font-size: 15px;
+      height: 40px;
+      padding: 0 22px;
+      border-radius: 10px;
+      font-size: 14px;
       font-weight: 600;
-      transition: all 0.3s ease;
-
-      &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.3);
-      }
-
-      &:active {
-        transform: translateY(0);
-      }
     }
 
     .save-btn {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border: none;
+      background: var(--ios-blue, #007aff);
+      border-color: var(--ios-blue, #007aff);
+      color: #ffffff;
 
-      &:hover {
-        background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+      &:hover,
+      &:focus {
+        background: var(--ios-blue-hover, #0066d6);
+        border-color: var(--ios-blue-hover, #0066d6);
       }
     }
 
     .trigger-btn {
-      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-      border: none;
-      color: white;
+      background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
+      border-color: var(--ios-hairline-strong, rgba(60, 60, 67, 0.16));
+      color: var(--ios-label-primary, #1c1c1e);
 
-      &:hover {
-        background: linear-gradient(135deg, #e082ea 0%, #e4465b 100%);
+      &:hover,
+      &:focus {
+        color: var(--ios-blue, #007aff);
+        border-color: rgba(0, 122, 255, 0.35);
+        background: #ffffff;
       }
     }
   }
@@ -1189,45 +1206,50 @@ export default {
   .config-name-cell {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 
     .config-icon {
-      color: #667eea;
-      font-size: 16px;
+      color: var(--ios-blue, #007aff);
+      font-size: 14px;
+      flex-shrink: 0;
     }
 
     .config-name-text {
       font-weight: 600;
-      color: #262626;
+      color: var(--ios-label-primary, #1c1c1e);
     }
   }
 
   .config-key-code {
-    padding: 6px 12px;
-    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(102, 126, 234, 0.05));
-    border: 1px solid rgba(102, 126, 234, 0.2);
-    border-radius: 8px;
-    font-size: 13px;
-    color: #667eea;
-    font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
-    font-weight: 600;
+    display: inline-block;
+    padding: 3px 8px;
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    border: 0.5px solid rgba(0, 122, 255, 0.18);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--ios-blue, #007aff);
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    word-break: break-all;
   }
 
   .config-value-cell {
     .config-value-text {
-      color: #595959;
-      font-size: 14px;
+      color: var(--ios-label-secondary, #48484a);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
     }
   }
 
   .edit-link {
-    color: #667eea;
+    color: var(--ios-blue, #007aff);
     font-weight: 500;
-    transition: all 0.3s ease;
+    white-space: nowrap;
 
     &:hover {
-      color: #764ba2;
-      transform: scale(1.05);
+      color: var(--ios-blue-hover, #0066d6);
     }
 
     .anticon {
@@ -1237,89 +1259,76 @@ export default {
 
   /deep/ .ant-table {
     .table-row-light {
-      background: #fafafa;
-      transition: all 0.3s ease;
+      background: transparent;
     }
 
     .table-row-dark {
-      background: white;
-      transition: all 0.3s ease;
+      background: rgba(242, 245, 250, 0.36);
     }
 
-    .ant-table-tbody > tr {
-      &:hover {
-        background: rgba(102, 126, 234, 0.08) !important;
-        transform: scale(1.01);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      }
+    .ant-table-tbody > tr > td {
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
+
+    .ant-table-tbody > tr:hover > td {
+      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
     }
   }
 
   .config-modal {
     /deep/ .ant-modal-header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      border-bottom: none;
-      border-radius: 16px 16px 0 0;
+      background: transparent;
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
 
       .modal-title {
         display: flex;
         align-items: center;
-        gap: 12px;
-        color: white;
-        font-size: 18px;
+        gap: 8px;
+        color: var(--ios-label-primary, #1c1c1e);
+        font-size: 16px;
         font-weight: 600;
 
         .anticon {
-          font-size: 20px;
+          font-size: 16px;
+          color: var(--ios-blue, #007aff);
         }
-      }
-
-      .ant-modal-title {
-        color: white;
-      }
-    }
-
-    /deep/ .ant-modal-close {
-      color: white;
-
-      &:hover {
-        color: rgba(255, 255, 255, 0.8);
       }
     }
 
     /deep/ .ant-modal-body {
-      padding: 32px;
+      padding: 20px 22px;
     }
 
     .config-form {
       .disabled-input {
-        background: #f5f5f5;
+        background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+        color: var(--ios-label-secondary, #48484a);
+        font-family: var(--ios-font-mono);
         cursor: not-allowed;
       }
 
       .description-text {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: 8px;
-        padding: 12px 16px;
-        background: rgba(102, 126, 234, 0.05);
-        border-radius: 8px;
-        color: #595959;
+        padding: 10px 12px;
+        background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+        border-radius: 10px;
+        color: var(--ios-label-secondary, #48484a);
+        font-size: 13px;
+        line-height: 1.5;
 
         .anticon {
-          color: #667eea;
+          color: var(--ios-blue, #007aff);
+          margin-top: 3px;
+          flex-shrink: 0;
         }
       }
 
       .config-textarea {
-        border-radius: 8px;
-        font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+        border-radius: 10px;
+        font-family: var(--ios-font-mono);
         font-size: 13px;
-
-        &:focus {
-          border-color: #667eea;
-          box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
-        }
       }
     }
   }
@@ -1330,87 +1339,94 @@ export default {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(15, 23, 42, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 9999;
 
     .success-checkmark {
-      font-size: 120px;
-      color: #52c41a;
-      animation: checkmarkBounce 0.6s ease-out;
-
-      .anticon {
-        filter: drop-shadow(0 4px 12px rgba(82, 196, 26, 0.5));
-      }
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+      box-shadow: var(--ios-shadow-dock);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      color: var(--ios-green-dot, #34c759);
     }
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.8;
-  }
-}
-
-@keyframes checkmarkBounce {
-  0% {
-    transform: scale(0);
-    opacity: 0;
-  }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
   }
 }
 
 .success-fade-enter-active,
 .success-fade-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity 0.24s ease;
 }
 
 .success-fade-enter,
 .success-fade-leave-to {
   opacity: 0;
+}
+
+@media (max-width: 768px) {
+  .system-config-page {
+    .page-header {
+      align-items: flex-start;
+
+      .header-content {
+        width: 100%;
+
+        .page-title {
+          font-size: 20px;
+        }
+      }
+
+      .refresh-btn {
+        width: 100%;
+        height: 40px;
+      }
+    }
+
+    .health-check-card,
+    .config-table-card {
+      border-radius: 16px;
+
+      /deep/ .ant-card-head {
+        padding: 0 14px;
+        min-height: 46px;
+      }
+
+      /deep/ .ant-card-body {
+        padding: 14px;
+      }
+    }
+
+    .config-col {
+      margin-bottom: 10px;
+    }
+
+    .config-item {
+      padding: 12px;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+      gap: 10px;
+
+      .save-btn,
+      .trigger-btn {
+        width: 100%;
+      }
+    }
+
+    .config-modal {
+      /deep/ .ant-modal-body {
+        padding: 16px;
+      }
+    }
+  }
 }
 </style>

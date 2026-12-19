@@ -25,6 +25,7 @@
             row-key="id"
             :pagination="false"
             :loading="planLoading"
+            :scroll="{ x: 1380 }"
           >
             <template slot="plan_kind" slot-scope="text, record">
               <a-tag :color="record.plan_kind === 'daily_quota' ? 'blue' : 'purple'">
@@ -163,13 +164,13 @@
               placeholder="输入用户ID、用户名或邮箱"
               enter-button="查询"
               allowClear
-              style="width: 280px"
+              class="toolbar-search"
               @search="handleActiveUserSearch"
               @change="handleActiveUserKeywordChange"
             />
             <a-select
               v-model="activeUserFilters.sort_order"
-              style="width: 160px"
+              class="toolbar-select-md"
               @change="handleActiveUserFilterChange"
             >
               <a-select-option value="asc">快到期优先</a-select-option>
@@ -178,7 +179,7 @@
             <a-select
               v-model="activeUserFilters.expires_within_days"
               placeholder="到期筛选"
-              style="width: 150px"
+              class="toolbar-select-sm"
               allowClear
               @change="handleActiveUserFilterChange"
             >
@@ -200,6 +201,7 @@
             :data-source="activeUserList"
             :loading="activeUserLoading"
             :pagination="activeUserPagination"
+            :scroll="{ x: 1360 }"
             @change="handleActiveUserTableChange"
             row-key="id"
           >
@@ -256,15 +258,17 @@
             </template>
 
             <template slot="active_actions" slot-scope="text, record">
-              <a-button type="link" size="small" @click="openUsageModal(record)">
-                查看使用情况
-              </a-button>
-              <a-button type="link" size="small" @click="openBonusModal(record)">
-                赠送额外套餐
-              </a-button>
-              <a-button type="link" size="small" @click="openBonusManageModal(record)">
-                管理赠送
-              </a-button>
+              <div class="action-group-wrap">
+                <a-button type="link" size="small" @click="openUsageModal(record)">
+                  查看使用情况
+                </a-button>
+                <a-button type="link" size="small" @click="openBonusModal(record)">
+                  赠送额外套餐
+                </a-button>
+                <a-button type="link" size="small" @click="openBonusManageModal(record)">
+                  管理赠送
+                </a-button>
+              </div>
             </template>
           </a-table>
         </a-tab-pane>
@@ -276,14 +280,14 @@
               placeholder="输入用户ID、用户名或邮箱"
               enter-button="查询"
               allowClear
-              style="width: 280px"
+              class="toolbar-search"
               @search="handleSearch"
               @change="handleKeywordChange"
             />
             <a-select
               v-model="filters.status"
               placeholder="状态筛选"
-              style="width: 140px"
+              class="toolbar-select-xs"
               allowClear
               @change="handleFilterChange"
             >
@@ -305,6 +309,7 @@
             :data-source="list"
             :loading="loading"
             :pagination="pagination"
+            :scroll="{ x: 1290 }"
             @change="handleTableChange"
             row-key="id"
           >
@@ -391,7 +396,7 @@
           <a-input v-model="planForm.plan_name" placeholder="如 日度畅享包 2000 万" />
         </a-form-item>
         <a-row :gutter="12">
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="套餐模式">
               <a-select v-model="planForm.plan_kind">
                 <a-select-option value="unlimited" :disabled="!editingPlanId">每日限额（历史兼容值）</a-select-option>
@@ -399,7 +404,7 @@
               </a-select>
             </a-form-item>
           </a-col>
-          <a-col :span="12">
+          <a-col :xs="24" :sm="12">
             <a-form-item label="时长模式">
               <a-select v-model="planForm.duration_mode">
                 <a-select-option value="day">日卡</a-select-option>
@@ -410,17 +415,17 @@
           </a-col>
         </a-row>
         <a-row :gutter="12">
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="时长（天）">
               <a-input-number v-model="planForm.duration_days" :min="1" :max="3650" style="width: 100%" />
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="排序值（小靠前）">
               <a-input-number v-model="planForm.sort_order" :min="0" :max="999999" style="width: 100%" />
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="状态">
               <a-select v-model="planForm.status">
                 <a-select-option value="active">启用</a-select-option>
@@ -431,7 +436,7 @@
         </a-row>
         <template v-if="planForm.plan_kind === 'daily_quota'">
           <a-row :gutter="12">
-            <a-col :span="12">
+            <a-col :xs="24" :sm="12">
               <a-form-item label="限额口径">
                 <a-select v-model="planForm.quota_metric">
                   <a-select-option value="total_tokens">Token/天</a-select-option>
@@ -439,7 +444,7 @@
                 </a-select>
               </a-form-item>
             </a-col>
-            <a-col :span="12">
+            <a-col :xs="24" :sm="12">
               <a-form-item label="每日额度值">
                 <a-input-number v-model="planForm.quota_value" :min="0" style="width: 100%" />
               </a-form-item>
@@ -476,17 +481,17 @@
           <div v-if="planForm.model_scope === 'selected_models'" class="form-tip">仅勾选的模型走该套餐额度，其它模型按余额计费并记账。已开通用户以开通时的模型名单为准。</div>
         </a-form-item>
         <a-row :gutter="12">
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="用户售价（元）">
               <a-input-number v-model="planForm.sale_price_cny" :min="0" :precision="2" style="width: 100%" />
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="代理拿货价（元）">
               <a-input-number v-model="planForm.agent_cost_price_cny" :min="0" :precision="2" style="width: 100%" />
             </a-form-item>
           </a-col>
-          <a-col :span="8">
+          <a-col :xs="24" :sm="8">
             <a-form-item label="前台购买">
               <a-switch v-model="planForm.online_sale_enabled" :checked-value="1" :un-checked-value="0" checked-children="开启" un-checked-children="关闭" />
             </a-form-item>
@@ -510,7 +515,7 @@
     >
       <a-spin :spinning="usageLoading">
         <div v-if="selectedSubscription" class="usage-modal-content">
-          <a-descriptions :column="2" bordered size="small" class="usage-descriptions">
+          <a-descriptions :column="{ xs: 1, sm: 2 }" bordered size="small" class="usage-descriptions">
             <a-descriptions-item label="用户">
               {{ selectedSubscription.username }} (ID: {{ selectedSubscription.user_id }})
             </a-descriptions-item>
@@ -1310,43 +1315,86 @@ export default {
 
 <style lang="less" scoped>
 .subscription-manage {
+  padding: 0;
+
   .header-card {
     margin-bottom: 16px;
   }
 
   .page-title {
-    margin-bottom: 8px;
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ios-label-primary, #1c1c1e);
+    line-height: 1.25;
   }
 
   .page-desc {
     margin-bottom: 0;
-    color: #8c8c8c;
+    font-size: 13px;
+    color: var(--ios-label-tertiary, #6e6e73);
   }
 
   .toolbar {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
     margin-bottom: 16px;
+  }
+
+  .toolbar-search {
+    width: 280px;
+    max-width: 100%;
+  }
+
+  .toolbar-select-md {
+    width: 160px;
+  }
+
+  .toolbar-select-sm {
+    width: 150px;
+  }
+
+  .toolbar-select-xs {
+    width: 140px;
   }
 
   .grant-layout {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(~"min(100%, 320px)", 1fr));
     gap: 16px;
   }
 
   .grant-card {
-    background: #fafafa;
+    min-width: 0;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    border-radius: 14px;
+    box-shadow: none;
+
+    /deep/ .ant-card-head {
+      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    }
   }
 
   .price-preview {
-    margin: -4px 0 16px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    background: #f6ffed;
-    border: 1px solid #b7eb8f;
-    color: #237804;
+    margin: 0 0 16px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
+    border: 0.5px solid rgba(52, 199, 89, 0.28);
+    color: var(--ios-green, #248a3d);
     font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .form-tip {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ios-label-tertiary, #6e6e73);
   }
 
   /deep/ .grant-card .ant-select {
@@ -1355,12 +1403,12 @@ export default {
 
   .user-picker-select /deep/ .ant-select-selection-selected-value {
     max-width: calc(100% - 24px);
-    margin-top: 4px;
-    padding: 4px 10px;
+    margin-top: 3px;
+    padding: 2px 10px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
-    border: 1px solid #dbe4ff;
-    color: #312e81;
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    border: 0.5px solid rgba(0, 122, 255, 0.18);
+    color: var(--ios-blue, #007aff);
     font-size: 12px;
     line-height: 20px;
   }
@@ -1372,47 +1420,78 @@ export default {
   /deep/ .ant-select-selection__rendered .user-option-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     max-width: 100%;
-    padding: 4px 10px;
+    padding: 2px 10px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
-    border: 1px solid #dbe4ff;
-    color: #3730a3;
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    border: 0.5px solid rgba(0, 122, 255, 0.18);
+    color: var(--ios-blue, #007aff);
     font-size: 12px;
-    line-height: 1.2;
+    line-height: 1.25;
   }
 
   .user-option-id {
-    font-weight: 700;
-    color: #1d4ed8;
+    font-weight: 600;
+    color: var(--ios-blue, #007aff);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .user-option-divider {
-    color: #94a3b8;
-    font-weight: 600;
+    color: var(--ios-label-quaternary, #8e8e93);
+    font-weight: 500;
   }
 
   .user-option-name {
-    color: #312e81;
+    color: var(--ios-label-primary, #1c1c1e);
     white-space: nowrap;
   }
 
   .sub-text {
-    color: #8c8c8c;
+    color: var(--ios-label-tertiary, #6e6e73);
     font-size: 12px;
-    line-height: 1.7;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
   }
 
   .sub-title {
     margin-top: 4px;
     font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
+  }
+
+  .bonus-summary-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bonus-summary-item {
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    font-size: 12px;
   }
 
   .action-group {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
+  }
+
+  .action-group-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+
+    /deep/ .ant-btn-link {
+      padding-left: 0;
+      padding-right: 0;
+      height: 24px;
+    }
   }
 
   .usage-stat-row {
@@ -1420,38 +1499,78 @@ export default {
   }
 
   .usage-stat-card {
-    padding: 16px;
+    padding: 14px 16px;
     border-radius: 12px;
-    color: #fff;
+    background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+    border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+    margin-bottom: 10px;
 
-    &--request {
-      background: linear-gradient(135deg, #1890ff, #36cfc9);
+    &--request .usage-stat-value {
+      color: var(--ios-blue, #007aff);
     }
 
-    &--token {
-      background: linear-gradient(135deg, #722ed1, #9254de);
+    &--token .usage-stat-value {
+      color: var(--ios-indigo, #5856d6);
     }
 
-    &--cost {
-      background: linear-gradient(135deg, #fa8c16, #ffc53d);
+    &--cost .usage-stat-value {
+      color: var(--ios-orange, #c96a00);
     }
   }
 
   .usage-stat-label {
-    font-size: 13px;
-    opacity: 0.85;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ios-label-tertiary, #6e6e73);
   }
 
   .usage-stat-value {
-    margin-top: 8px;
-    font-size: 28px;
+    margin-top: 6px;
+    font-size: 24px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 
   .usage-token-cell {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .usage-cost-text {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--ios-label-primary, #1c1c1e);
+  }
+}
+
+@media (max-width: 768px) {
+  .subscription-manage {
+    .page-title {
+      font-size: 20px;
+    }
+
+    .toolbar {
+      gap: 8px;
+
+      .toolbar-search,
+      .toolbar-select-md,
+      .toolbar-select-sm,
+      .toolbar-select-xs {
+        width: 100%;
+      }
+    }
+
+    .grant-layout {
+      gap: 12px;
+    }
+
+    .usage-stat-value {
+      font-size: 20px;
+    }
   }
 }
 </style>
@@ -1466,30 +1585,31 @@ export default {
   .user-option-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     max-width: 100%;
-    padding: 4px 10px;
+    padding: 3px 10px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
-    border: 1px solid #dbe4ff;
-    color: #3730a3;
+    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+    border: 0.5px solid rgba(0, 122, 255, 0.18);
+    color: var(--ios-blue, #007aff);
     font-size: 12px;
-    line-height: 1.2;
+    line-height: 1.25;
   }
 
   .user-option-id {
-    font-weight: 700;
-    color: #1d4ed8;
+    font-weight: 600;
+    color: var(--ios-blue, #007aff);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .user-option-divider {
-    color: #94a3b8;
-    font-weight: 600;
+    color: var(--ios-label-quaternary, #8e8e93);
+    font-weight: 500;
   }
 
   .user-option-name {
-    color: #312e81;
+    color: var(--ios-label-primary, #1c1c1e);
     white-space: nowrap;
   }
 }
@@ -1504,15 +1624,25 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 14px 16px;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  background: #fafafa;
+  border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+  border-radius: 12px;
+  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
 }
 
 .bonus-manage-main {
   min-width: 0;
-  line-height: 1.7;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .bonus-manage-item {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+  }
 }
 </style>

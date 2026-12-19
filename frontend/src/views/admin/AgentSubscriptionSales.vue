@@ -1,47 +1,49 @@
 <template>
   <div class="subscription-sale-page">
-    <div class="page-header">
+    <div class="page-header ios-page-header">
       <div>
         <h2>代理套餐销售</h2>
         <p>查看代理用户在线购买套餐产生的待返现记录，并进行线下返现后的核销。</p>
       </div>
-      <a-space>
+      <div class="header-actions">
         <a-button :disabled="!selectedRowKeys.length" :loading="settling" @click="handleBatchSettle">批量核销</a-button>
         <a-button icon="reload" :loading="loading || summaryLoading" @click="refreshAll">刷新</a-button>
-      </a-space>
+      </div>
     </div>
 
-    <a-row :gutter="[16, 16]" class="metrics">
-      <a-col :xs="12" :md="6">
-        <div class="metric-card">
-          <span>销售笔数</span>
-          <strong>{{ formatNumber(summary.total_count) }}</strong>
-          <small>待核销 {{ formatNumber(summary.pending_count) }} · 已核销 {{ formatNumber(summary.settled_count) }}</small>
-        </div>
-      </a-col>
-      <a-col :xs="12" :md="6">
-        <div class="metric-card blue">
-          <span>销售总额</span>
-          <strong>￥{{ formatMoney(summary.total_sale_price_cny) }}</strong>
-          <small>拿货成本 ￥{{ formatMoney(summary.total_agent_cost_price_cny) }}</small>
-        </div>
-      </a-col>
-      <a-col :xs="12" :md="6">
-        <div class="metric-card orange">
-          <span>待核销返现</span>
-          <strong>￥{{ formatMoney(summary.pending_rebate_cny) }}</strong>
-          <small>{{ formatNumber(summary.pending_count) }} 笔</small>
-        </div>
-      </a-col>
-      <a-col :xs="12" :md="6">
-        <div class="metric-card green">
-          <span>已核销返现</span>
-          <strong>￥{{ formatMoney(summary.settled_rebate_cny) }}</strong>
-          <small>{{ formatNumber(summary.settled_count) }} 笔</small>
-        </div>
-      </a-col>
-    </a-row>
-    <p class="metric-hint">{{ summaryHint }}</p>
+    <div class="metrics-section">
+      <a-row :gutter="[16, 16]" class="metrics">
+        <a-col :xs="12" :md="6">
+          <div class="metric-card">
+            <span class="metric-label">销售笔数</span>
+            <strong>{{ formatNumber(summary.total_count) }}</strong>
+            <small>待核销 {{ formatNumber(summary.pending_count) }} · 已核销 {{ formatNumber(summary.settled_count) }}</small>
+          </div>
+        </a-col>
+        <a-col :xs="12" :md="6">
+          <div class="metric-card blue">
+            <span class="metric-label">销售总额</span>
+            <strong>￥{{ formatMoney(summary.total_sale_price_cny) }}</strong>
+            <small>拿货成本 ￥{{ formatMoney(summary.total_agent_cost_price_cny) }}</small>
+          </div>
+        </a-col>
+        <a-col :xs="12" :md="6">
+          <div class="metric-card orange">
+            <span class="metric-label">待核销返现</span>
+            <strong>￥{{ formatMoney(summary.pending_rebate_cny) }}</strong>
+            <small>{{ formatNumber(summary.pending_count) }} 笔</small>
+          </div>
+        </a-col>
+        <a-col :xs="12" :md="6">
+          <div class="metric-card green">
+            <span class="metric-label">已核销返现</span>
+            <strong>￥{{ formatMoney(summary.settled_rebate_cny) }}</strong>
+            <small>{{ formatNumber(summary.settled_count) }} 笔</small>
+          </div>
+        </a-col>
+      </a-row>
+      <p class="metric-hint">{{ summaryHint }}</p>
+    </div>
 
     <a-card :bordered="false" class="table-card">
       <div class="toolbar">
@@ -51,7 +53,7 @@
           showSearch
           optionFilterProp="children"
           placeholder="选择代理"
-          style="width: 240px"
+          class="filter-agent"
           @change="handleSearch"
         >
           <a-select-option v-for="item in agents" :key="item.id" :value="item.id">
@@ -62,19 +64,19 @@
           v-model="filters.keyword"
           placeholder="搜索订单号、用户、代理、套餐"
           allowClear
-          style="width: 300px"
+          class="filter-keyword"
           @search="handleSearch"
         />
-        <a-range-picker :value="dateRange" format="YYYY-MM-DD" @change="handleDateChange" />
-        <a-select v-model="filters.rebate_status" allowClear placeholder="核销状态" style="width: 140px" @change="handleSearch">
+        <a-range-picker :value="dateRange" format="YYYY-MM-DD" class="filter-range" @change="handleDateChange" />
+        <a-select v-model="filters.rebate_status" allowClear placeholder="核销状态" class="filter-select" @change="handleSearch">
           <a-select-option value="pending">待核销</a-select-option>
           <a-select-option value="settled">已核销</a-select-option>
         </a-select>
-        <a-select v-model="filters.payment_channel" allowClear placeholder="支付平台" style="width: 140px" @change="handleSearch">
+        <a-select v-model="filters.payment_channel" allowClear placeholder="支付平台" class="filter-select" @change="handleSearch">
           <a-select-option value="alipay">支付宝</a-select-option>
           <a-select-option value="wechat">微信</a-select-option>
         </a-select>
-        <a-button @click="resetFilters">重置筛选</a-button>
+        <a-button class="filter-reset" @click="resetFilters">重置筛选</a-button>
       </div>
 
       <a-table
@@ -84,7 +86,7 @@
         :pagination="pagination"
         :row-selection="rowSelection"
         row-key="id"
-        :scroll="{ x: 1500 }"
+        :scroll="{ x: 1700 }"
         @change="handleTableChange"
       >
         <template slot="user" slot-scope="text, record">
@@ -342,96 +344,224 @@ export default {
 
 <style lang="less" scoped>
 .subscription-sale-page {
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
+
 .page-header {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16px;
-}
-.page-header h2 {
-  margin: 0 0 6px;
-}
-.page-header p {
-  margin: 0;
-  color: #64748b;
-}
-.metrics {
-  margin-bottom: 8px;
-}
-.metric-card {
-  min-height: 118px;
-  padding: 18px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #334155, #0f172a);
-  color: #fff;
-  overflow: hidden;
-}
-.metric-card.blue { background: linear-gradient(135deg, #2563eb, #0891b2); }
-.metric-card.orange { background: linear-gradient(135deg, #f97316, #f59e0b); }
-.metric-card.green { background: linear-gradient(135deg, #059669, #0f766e); }
-.metric-card span {
-  display: block;
-  opacity: 0.85;
-  margin-bottom: 8px;
-}
-.metric-card strong {
-  display: block;
-  font-size: 24px;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.metric-card small {
-  display: block;
-  margin-top: 6px;
-  opacity: 0.8;
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.metric-hint {
-  margin: 0 0 16px;
-  color: #94a3b8;
-  font-size: 12px;
-}
-.toolbar {
-  display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
+
+.page-header h2 {
+  margin: 0;
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.metrics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metrics {
+  margin-bottom: 0;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 108px;
+  padding: 16px 18px;
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.metric-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12.5px;
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ios-label-quaternary, #8e8e93);
+    flex-shrink: 0;
+  }
+}
+
+.metric-card.blue .metric-label::before {
+  background: var(--ios-blue, #007aff);
+}
+
+.metric-card.orange .metric-label::before {
+  background: var(--ios-orange-dot, #ff9500);
+}
+
+.metric-card.green .metric-label::before {
+  background: var(--ios-green-dot, #34c759);
+}
+
+.metric-card strong {
+  display: block;
+  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.metric-card.blue strong {
+  color: var(--ios-blue, #007aff);
+}
+
+.metric-card.orange strong {
+  color: var(--ios-orange, #c96a00);
+}
+
+.metric-card.green strong {
+  color: var(--ios-green, #248a3d);
+}
+
+.metric-card small {
+  display: block;
+  color: var(--ios-label-quaternary, #8e8e93);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.metric-hint {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--ios-label-quaternary, #8e8e93);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.table-card {
+  background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+  border-radius: var(--ios-radius-card, 18px);
+  box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.filter-agent {
+  width: 240px;
+  max-width: 100%;
+}
+
+.filter-keyword {
+  width: 280px;
+  max-width: 100%;
+}
+
+.filter-range {
+  width: 260px;
+  max-width: 100%;
+}
+
+.filter-select {
+  width: 140px;
+  max-width: 100%;
+}
+
 .stack-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
+
 .stack-text small {
-  color: #64748b;
+  color: var(--ios-label-tertiary, #6e6e73);
+  font-size: 12px;
 }
+
 .rebate-text {
-  color: #d97706;
+  color: var(--ios-orange, #c96a00);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 767px) {
-  .subscription-sale-page {
-    padding: 12px 0;
+.subscription-sale-page /deep/ .ant-table-tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
   }
 
-  .metric-card {
-    min-height: 104px;
-    padding: 14px;
-  }
-
-  .metric-card strong {
+  .page-header h2 {
     font-size: 20px;
   }
 
-  .metric-card small {
-    white-space: normal;
+  .metric-card {
+    min-height: 98px;
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+
+  .metric-card strong {
+    font-size: 19px;
+  }
+
+  .table-card {
+    border-radius: 16px;
+  }
+
+  .filter-agent,
+  .filter-keyword,
+  .filter-range,
+  .filter-select,
+  .filter-reset {
+    width: 100%;
+    flex: 1 1 100%;
   }
 }
 </style>

@@ -34,9 +34,12 @@ module.exports = defineConfig({
       less: {
         lessOptions: {
           modifyVars: {
-            'primary-color': '#667eea',
-            'border-radius-base': '6px',
-            'link-color': '#667eea',
+            'primary-color': '#007aff',
+            'border-radius-base': '10px',
+            'link-color': '#007aff',
+            'success-color': '#34c759',
+            'warning-color': '#ff9500',
+            'error-color': '#ff3b30',
           },
           javascriptEnabled: true,
         },

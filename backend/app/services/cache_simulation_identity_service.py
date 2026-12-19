@@ -75,7 +75,8 @@ class CacheSimulationIdentityService:
         complete = bool(messages) and len(messages) <= cls.MAX_MESSAGES and len(encoded) <= cls.MAX_BYTES
         hashes = [hashlib.sha256(canonical_json(m).encode()).hexdigest() for m in normalized] if complete else []
         # Instructions can also live inside OpenAI/Responses message arrays.
-        # Keep their positions and full hashes immutable across a tail edit.
+        # Keep an aggregate for audit; tail matching separately protects the
+        # immutable prefix and permits edits only in its bounded mutable tail.
         instruction_hash = hashlib.sha256(canonical_json([
             [i, hashes[i]] for i, message in enumerate(normalized)
             if isinstance(message, dict) and message.get("role") in {"system", "developer"}
@@ -109,9 +110,20 @@ class CacheSimulationIdentityService:
         """Evidence for an explicit session only; never use for candidate lookup.
 
         Clients may revise the last few messages before appending a new turn.
-        Keep the stable history intact so one tail edit does not strand a live
-        session on an obsolete prefix until its fixed cache window expires.
+        Exact prefix hashes and top-level context keep instruction changes
+        outside that bounded tail from reusing a live session.
         """
+        return cls._matches_tail_extension(identity, state, cls.MIN_STABLE_PREFIX_MESSAGES)
+
+    @classmethod
+    def is_short_tail_extension(cls, identity: dict, state: dict) -> bool:
+        """A partial prefix can restart observation, never grant simulation."""
+        stable_count = len(state.get("hashes") or []) - cls.MUTABLE_TAIL_MESSAGES
+        return (stable_count < cls.MIN_STABLE_PREFIX_MESSAGES
+                and cls._matches_tail_extension(identity, state, 1))
+
+    @classmethod
+    def _matches_tail_extension(cls, identity: dict, state: dict, minimum: int) -> bool:
         old = state.get("hashes") or []
         new = identity.get("hashes") or []
         stable_count = len(old) - cls.MUTABLE_TAIL_MESSAGES
@@ -120,8 +132,8 @@ class CacheSimulationIdentityService:
                     # Old windows gain this evidence on the next strict
                     # continuation. Unknown historical roles are not mutable.
                     and state.get("instruction_hash")
-                    and identity.get("instruction_hash") == state["instruction_hash"]
-                    and stable_count >= cls.MIN_STABLE_PREFIX_MESSAGES
+                    and identity.get("instruction_hash")
+                    and stable_count >= minimum
                     and len(new) > len(old)
                     and new[:stable_count] == old[:stable_count])
 
@@ -141,7 +153,17 @@ class CacheSimulationIdentityService:
         digest = None
         lineage = None
         if identity.get("session"):
-            digest = cls.digest([scope, identity["session"], identity.get("agent")])
+            # A client can reuse one session ID for a main conversation and
+            # separate compaction requests with different system/tools. Keep
+            # their histories independent; never inherit another context's
+            # samples or overwrite its window. Reuse matching legacy windows.
+            legacy_digest = cls.digest([scope, identity["session"], identity.get("agent")])
+            legacy = state_service.load(legacy_digest)
+            if legacy.status == "unavailable":
+                return {**result, "entry_status": "redis_unavailable"}
+            digest = (legacy_digest if legacy.state and legacy.state.get("context_hash") == identity["context_hash"]
+                      else cls.digest([scope, identity["session"], identity.get("agent"),
+                                       "context", identity["context_hash"]]))
             result["strong"] = True
             if identity.get("parent_id"):
                 lineage = state_service.parent(scope, cls.digest(identity["parent_id"]))

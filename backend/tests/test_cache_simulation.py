@@ -745,8 +745,12 @@ def test_tail_extension_rejects_unconfirmed_history_without_changing_state(simul
     context = bind_tail_history(simulation, count, changed=changed, **extra)
     tokens = {"same_tokens": before["previous_L"], "fewer_tokens": before["previous_L"] - 1}.get(case, 200000)
     rejected = simulation.run(4, buckets=TokenBuckets(tokens, 500, 0), context_override=context)[1]
-    assert rejected["outcome"] == "skipped"
-    assert rejected["reason"] == ("incomplete_context" if case == "incomplete" else "non_continuation")
+    if case in {"system_change", "tools_change"}:
+        assert rejected["outcome"] == "observing"
+        assert rejected["session_digest"] != row["session_digest"]
+    else:
+        assert rejected["outcome"] == "skipped"
+        assert rejected["reason"] == ("incomplete_context" if case == "incomplete" else "non_continuation")
     assert rejected["usage"]["raw"] == rejected["usage"]["effective"]
     assert simulation.state.load(row["session_digest"]).state == before
 
@@ -768,19 +772,113 @@ def test_tail_extension_cannot_borrow_another_session_or_branch_window(simulatio
 def test_tail_extension_requires_stable_history_and_current_revision(simulation):
     for n, count in enumerate((2, 5, 8), 1):
         row = simulation.run(n, context_override=bind_tail_history(simulation, count))[1]
+    activated = simulation.state.load(row["session_digest"]).state
     short = bind_tail_history(simulation, 11, changed=(6,))
-    assert simulation.run(4, context_override=short)[1]["reason"] == "non_continuation"
-    simulation.run(5, context_override=bind_tail_history(simulation, 11))
-    pending = bind_tail_history(simulation, 14, changed=(9,))
-    assert simulation.run(6, context_override=bind_tail_history(simulation, 14))[1]["outcome"] == "simulated"
+    restarted = simulation.run(4, context_override=short)[1]
+    assert restarted["outcome"] == "observing"
+    assert restarted["usage"]["raw"] == restarted["usage"]["effective"]
+    reobserving = simulation.state.load(row["session_digest"]).state
+    assert reobserving["simulation_started"]
+    assert reobserving["expires_at"] == activated["expires_at"]
+    simulation.run(5, context_override=bind_tail_history(simulation, 14, changed=(6,)))
+    pending = bind_tail_history(simulation, 17, changed=(6, 12))
+    assert simulation.run(6, context_override=bind_tail_history(simulation, 17, changed=(6,)))[1]["outcome"] == "simulated"
     before = simulation.state.load(row["session_digest"]).state
+    assert (before["window_id"], before["started_at"], before["expires_at"]) == (
+        activated["window_id"], activated["started_at"], activated["expires_at"])
     assert simulation.run(7, context_override=pending)[1]["reason"] == "concurrent_revision"
     assert simulation.state.load(row["session_digest"]).state == before
 
 
+def test_short_tail_baseline_recovers_without_borrowing_old_observation_count(simulation):
+    first = simulation.run(1, context_override=bind_tail_history(simulation, 2))[1]
+    simulation.run(2, context_override=bind_tail_history(simulation, 5))
+    before = simulation.state.load(first["session_digest"]).state
+    assert before["low_count"] == 2
+    # The live case had five stored messages, four still identical, and a
+    # growing history ending in an assistant prefill. Rebase without discount.
+    current = bind_tail_history(simulation, 14, changed=(4,))
+    row = simulation.run(3, context_override=current)[1]
+    assert row["outcome"] == "observing" and row["coefficient"] is None
+    assert row["usage"]["raw"] == row["usage"]["effective"]
+    after = simulation.state.load(first["session_digest"]).state
+    assert after["low_count"] == 1 and after["revision"] == before["revision"] + 1
+    assert len(after["hashes"]) == 14
+    assert (after["window_id"], after["expires_at"]) == (before["window_id"], before["expires_at"])
+    assert simulation.run(4, context_override=bind_tail_history(simulation, 17, changed=(4,)))[1]["outcome"] == "observing"
+    result, final = simulation.run(5, context_override=bind_tail_history(simulation, 20, changed=(4,)))
+    assert result.success and final["outcome"] == "simulated"
+    with simulation.factory() as db:
+        log = db.query(RequestLog).filter_by(request_id=result.request_id).one()
+        cost = db.query(ConsumptionRecord).filter_by(request_id=result.request_id).one()
+        assert log.cache_simulation_applied == cost.cache_simulation_applied == 1
+        assert log.upstream_cache_read_input_tokens == final["usage"]["raw"]["read"]
+        assert cost.billable_cache_read_input_tokens == final["usage"]["billed"]["read"]
+
+
+@pytest.mark.parametrize("case", ["no_common_prefix", "context_change", "same_length", "no_growth",
+                                  "weak_session", "other_session", "other_agent", "parent_fork", "legacy"])
+def test_short_tail_reobservation_preserves_session_guards(simulation, case):
+    first = simulation.run(1, context_override=bind_tail_history(simulation, 2))[1]
+    simulation.run(2, context_override=bind_tail_history(simulation, 5))
+    before = simulation.state.load(first["session_digest"]).state
+    if case == "legacy":
+        before.pop("instruction_hash")
+        simulation.state.client.set(simulation.state.keys(first["session_digest"])[0], canonical_json(before),
+                                    pxat=int(before["expires_at"] * 1000))
+    extra = {"context_change": {"system": "changed"}, "weak_session": {"session": None},
+             "other_session": {"session": "other"}, "other_agent": {"agent": "fork"},
+             "parent_fork": {"previous_response_id": "unknown"}}.get(case, {})
+    count = 5 if case == "same_length" else 14
+    changed = (0, 4) if case == "no_common_prefix" else (4,)
+    context = bind_tail_history(simulation, count, changed=changed, **extra)
+    kwargs = {"buckets": TokenBuckets(before["previous_L"], 100, 0)} if case == "no_growth" else {}
+    row = simulation.run(3, context_override=context, **kwargs)[1]
+    assert row["outcome"] == ("observing" if case in {"context_change", "weak_session", "other_session", "other_agent"} else "skipped")
+    assert row["usage"]["raw"] == row["usage"]["effective"]
+    assert simulation.state.load(first["session_digest"]).state == before
+
+
+def test_main_and_compaction_contexts_with_same_session_keep_independent_samples(simulation):
+    main = []
+    for n, count in enumerate((14, 17, 20), 1):
+        context = bind_tail_history(simulation, count, system="main", tools=[{"name": "read"}])
+        main.append(simulation.run(n, context_override=context)[1])
+        before = simulation.state.load(main[-1]["session_digest"]).state
+        # A real client uses the same session for single-message summarization.
+        compact = bind_tail_history(simulation, 1, system="summarize",
+                                    messages=[{"role": "user", "content": "summary-" + str(n)}])
+        summary = simulation.run(n + 10, buckets=TokenBuckets(1000 + n * 100, 20, 0),
+                                 context_override=compact)[1]
+        assert summary["session_digest"] != main[-1]["session_digest"]
+        assert simulation.state.load(main[-1]["session_digest"]).state == before
+    assert [row["outcome"] for row in main] == ["observing", "observing", "simulated"]
+    assert len({row["session_digest"] for row in main}) == 1
+
+
+def test_matching_legacy_session_window_is_preserved_but_other_context_is_isolated(simulation):
+    context = bind_tail_history(simulation, 14, system="original")
+    binding = context["cache_simulation_binding"]
+    first = simulation.run(1, context_override=context)[1]
+    state = simulation.state.load(first["session_digest"]).state
+    legacy_digest = Identity.digest([binding["scope"], "tail-session", None])
+    simulation.state.client.rename(simulation.state.keys(first["session_digest"])[0],
+                                   simulation.state.keys(legacy_digest)[0])
+    matching = bind_tail_history(simulation, 17, system="original")
+    assert matching["cache_simulation_binding"]["digest"] == legacy_digest
+    assert matching["cache_simulation_binding"]["expected_revision"] == state["revision"]
+    different = bind_tail_history(simulation, 17, system="other")
+    assert different["cache_simulation_binding"]["digest"] != legacy_digest
+    assert different["cache_simulation_binding"]["expected_revision"] == 0
+    assert simulation.run(2, context_override=different)[1]["outcome"] == "observing"
+    assert simulation.state.load(legacy_digest).state == state
+    assert simulation.run(2, context_override=matching)[1]["outcome"] == "observing"
+    assert simulation.run(3, context_override=bind_tail_history(simulation, 20, system="original"))[1]["outcome"] == "simulated"
+
+
 @pytest.mark.parametrize("protocol", ["anthropic", "openai", "responses"])
 @pytest.mark.parametrize("change", ["system_content", "developer_content", "role_removal", "role_insertion"])
-def test_tail_extension_never_relaxes_inline_system_or_developer_instructions(simulation, protocol, change):
+def test_tail_extension_allows_inline_instruction_edits_in_mutable_tail(simulation, protocol, change):
     key = "input" if protocol == "responses" else "messages"
 
     def bind(count, edited=False):
@@ -800,10 +898,68 @@ def test_tail_extension_never_relaxes_inline_system_or_developer_instructions(si
         row = simulation.run(n, context_override=bind(count))[1]
     before = simulation.state.load(row["session_digest"]).state
     assert before["stage"] == "active"
+    revised_context = bind(194, edited=True)
+    identity = revised_context["cache_simulation_binding"]["identity"]
+    assert not identity["has_new_turn"]
+    assert Identity.is_tail_extension(identity, before)
+    revised = simulation.run(4, context_override=revised_context)[1]
+    assert revised["outcome"] == "simulated"
+    assert revised["usage"]["raw"] != revised["usage"]["effective"]
+    after = simulation.state.load(row["session_digest"]).state
+    assert after["hashes"] == identity["hashes"]
+    assert after["revision"] == before["revision"] + 1
+
+
+@pytest.mark.parametrize("protocol", ["anthropic", "openai", "responses"])
+@pytest.mark.parametrize("change", ["system_content", "developer_content", "role_removal", "role_insertion"])
+def test_tail_extension_keeps_inline_instructions_in_stable_history_immutable(simulation, protocol, change):
+    key = "input" if protocol == "responses" else "messages"
+
+    def bind(count, edited=False):
+        items = tail_messages(count)
+        if count >= 185:
+            role = "developer" if change == "developer_content" else "system"
+            if change != "role_insertion":
+                items[150] = {"role": role, "content": "fixed-instruction"}
+            if edited:
+                if change == "role_removal":
+                    items[150] = {"role": "assistant", "content": "fixed-instruction"}
+                else:
+                    items[150] = {"role": role, "content": "new-instruction"}
+        return bind_tail_history(simulation, count, protocol=protocol, **{key: items})
+
+    for n, count in enumerate((185, 188, 191), 1):
+        row = simulation.run(n, context_override=bind(count))[1]
+    before = simulation.state.load(row["session_digest"]).state
+    assert before["stage"] == "active"
     rejected = simulation.run(4, context_override=bind(194, edited=True))[1]
     assert rejected["reason"] == "non_continuation"
     assert rejected["usage"]["raw"] == rejected["usage"]["effective"]
     assert simulation.state.load(row["session_digest"]).state == before
+
+
+def test_realistic_short_session_tail_revision_can_reach_simulation(simulation):
+    def bind(count, *, edited=False):
+        items = tail_messages(count)
+        if count >= 61:
+            items[59] = {"role": "developer", "content": "dynamic directive" if edited else "initial directive"}
+        if count >= 64:
+            items[-1] = {"role": "assistant", "content": "prefill"}
+        return bind_tail_history(simulation, count, messages=items)
+
+    rows = [simulation.run(n, context_override=bind(count))[1]
+            for n, count in enumerate((55, 58, 61), 1)]
+    before = simulation.state.load(rows[-1]["session_digest"]).state
+    assert before["stage"] == "active"
+    revised_context = bind(64, edited=True)
+    identity = revised_context["cache_simulation_binding"]["identity"]
+    assert not identity["has_new_turn"]
+    assert not Identity.is_prefix(identity, before)
+    assert Identity.is_tail_extension(identity, before)
+    revised = simulation.run(4, buckets=TokenBuckets(200000, 500, 0),
+                             context_override=revised_context)[1]
+    assert revised["outcome"] == "simulated"
+    assert revised["usage"]["effective"]["read"] * 1000 >= sum(revised["usage"]["raw"].values()) * 800
 
 
 def test_legacy_window_requires_instruction_evidence_before_tail_revision(simulation):

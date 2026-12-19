@@ -198,7 +198,14 @@ class CacheSimulationService:
                               and raw.context > state["previous_L"]
                               and Identity.is_tail_extension(identity, state))
         history_extension = prefix or tail_extension
-        if state and not history_extension and not identity.get("has_new_turn"):
+        # Compacted histories may revise their tail before accumulating eight
+        # stable messages. Refresh that baseline conservatively, resetting the
+        # low-hit samples; it is not evidence to simulate this request.
+        reobserve_tail = bool(state and strong and not lineage and not history_extension
+                              and not identity.get("has_new_turn")
+                              and raw.context > state["previous_L"]
+                              and Identity.is_short_tail_extension(identity, state))
+        if state and not history_extension and not identity.get("has_new_turn") and not reobserve_tail:
             # A session-only match cannot replace either an observing or an
             # active history without proof of a new turn.
             return None, "skipped", "non_continuation"
@@ -208,7 +215,7 @@ class CacheSimulationService:
         continuation = bool(state and (history_extension or identity.get("has_new_turn")) and (
             compression or (raw.context > state["previous_L"] and (prefix or strong or lineage))))
         good = raw.read * 1000 >= raw.total * 800
-        if state and state.get("stage") == "active" and not good and not continuation:
+        if state and state.get("stage") == "active" and not good and not continuation and not reobserve_tail:
             return None, "skipped", "non_continuation"
         if state is None:
             proposed = {"stage": "observing", "low_count": 0, "revision": 0,
@@ -216,6 +223,10 @@ class CacheSimulationService:
                         "expires_at": now + ttl, "ttl_seconds": ttl}
         else:
             proposed = dict(state)
+        if reobserve_tail:
+            # Requalification must not restart an already activated window.
+            activated = proposed.get("simulation_started", False) or proposed["stage"] == "active"
+            proposed.update(stage="observing", low_count=0, simulation_started=activated)
         if good:
             if proposed["stage"] == "observing":
                 proposed["low_count"] = 0
@@ -225,8 +236,10 @@ class CacheSimulationService:
             eligible = proposed["stage"] == "active" or (continuation and count >= 2)
             if eligible and allocation.coefficient is not None:
                 if proposed["stage"] != "active":
-                    proposed.update(stage="active", window_id=str(uuid.uuid4()), started_at=now,
-                                    expires_at=now + ttl, ttl_seconds=ttl)
+                    if not proposed.get("simulation_started", False):
+                        proposed.update(window_id=str(uuid.uuid4()), started_at=now,
+                                        expires_at=now + ttl, ttl_seconds=ttl)
+                    proposed.update(stage="active", simulation_started=True)
                 outcome, reason = "simulated", "confirmed_compaction" if compression else "low_hit_ratio"
             elif eligible:
                 outcome, reason = "skipped", allocation.reason or "unreachable_floor"

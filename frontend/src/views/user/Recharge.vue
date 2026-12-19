@@ -85,7 +85,7 @@
 
         <!-- Tab 2：资产来源面板（按需挂载，保持原有行为） -->
         <div v-if="assetsMounted" v-show="activePageTab === 'assets'" class="asset-tab-panel">
-          <AssetSource />
+          <AssetSource ref="assetSource" />
         </div>
 
         <!-- Tab 1：在线充值主区 -->
@@ -900,6 +900,7 @@ export default {
       activePageTab: 'recharge',
       assetsMounted: false,
       creating: false,
+      confirmingOverride: false,
       syncing: false,
       loading: false,
       siteConfigLoaded: false,
@@ -1128,8 +1129,8 @@ export default {
     },
     syncPageTabFromRoute() {
       const query = (this.$route && this.$route.query) || {}
-      // 存在支付回调单号时优先停留在线充值页，否则按 tab 参数切换
-      const next = query.order_no ? 'recharge' : (query.tab === 'assets' ? 'assets' : 'recharge')
+      // 显式指定 tab=assets 时优先展示资产来源（支付回调返回时 URL 无 tab 参数，仍默认停留在在线充值）
+      const next = query.tab === 'assets' ? 'assets' : 'recharge'
       this.activePageTab = next
       if (next === 'assets') {
         this.assetsMounted = true
@@ -1138,9 +1139,15 @@ export default {
     switchPageTab(tab) {
       const next = tab === 'assets' ? 'assets' : 'recharge'
       if (this.activePageTab === next) return
+      const alreadyMounted = this.assetsMounted
       this.activePageTab = next
       if (next === 'assets') {
         this.assetsMounted = true
+        // 若此前已挂载过资产来源面板，再次切入时主动刷新，确保刚支付到账的记录即时可见
+        if (alreadyMounted && this.$refs.assetSource) {
+          this.$refs.assetSource.fetchBalance()
+          this.$refs.assetSource.fetchRecords()
+        }
       }
       const currentTab = this.$route && this.$route.query ? this.$route.query.tab : undefined
       if (currentTab !== next) {
@@ -1367,7 +1374,30 @@ export default {
       }
       return this.currentOrder
     },
+    confirmSubscriptionOverride() {
+      // Ant Design Vue 1.7.8 的 $confirm 返回 Modal 实例而非 Promise，必须显式包装等待用户确认或取消
+      return new Promise(resolve => {
+        let settled = false
+        const finish = (confirmed) => {
+          if (settled) return
+          settled = true
+          resolve(confirmed)
+        }
+        this.$confirm({
+          title: '当前周期内已有套餐',
+          content: `当前周期内已有套餐「${this.activeSubscriptionLabel}」。如果继续购买会覆盖该套餐，请慎重选择！`,
+          okText: '确认覆盖并支付',
+          cancelText: '取消',
+          okType: 'danger',
+          onOk: () => finish(true),
+          onCancel: () => finish(false)
+        })
+      })
+    },
     async submitRecharge() {
+      if (this.creating || this.confirmingOverride) {
+        return
+      }
       if (!this.onlineRechargeEnabled) {
         this.$message.warning('当前站点未开启在线充值')
         return
@@ -1386,15 +1416,14 @@ export default {
         return
       }
       if (this.form.recharge_type === 'subscription' && this.hasActiveSubscription) {
+        this.confirmingOverride = true
+        let confirmed = false
         try {
-          await this.$confirm({
-            title: '当前周期内已有套餐',
-            content: `当前周期内已有套餐「${this.activeSubscriptionLabel}」。如果继续购买会覆盖该套餐，请慎重选择！`,
-            okText: '确认覆盖并支付',
-            cancelText: '取消',
-            okType: 'danger'
-          })
-        } catch (e) {
+          confirmed = await this.confirmSubscriptionOverride()
+        } finally {
+          this.confirmingOverride = false
+        }
+        if (!confirmed) {
           return
         }
       }

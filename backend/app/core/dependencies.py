@@ -298,6 +298,11 @@ def verify_api_key_from_headers(
             "referer": referer,
         })
 
+    refresh_proxy_subscription(db, user)
+    return user, api_key_record
+
+
+def refresh_proxy_subscription(db: Session, user: SysUser) -> None:
     # Refresh cached subscription state before the request layer makes balance/quota decisions.
     if user.subscription_type in {"unlimited", "quota"} or bool(user.subscription_expires_at):
         from app.services.subscription_service import SubscriptionService
@@ -309,8 +314,6 @@ def verify_api_key_from_headers(
         )
         db.commit()
         db.refresh(user)
-
-    return user, api_key_record
 
 
 async def verify_api_key(

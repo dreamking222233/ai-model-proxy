@@ -36,6 +36,7 @@ from app.api.admin.subscription_sale import router as admin_subscription_sale_ro
 from app.api.admin.promotion import router as admin_promotion_router
 from app.api.admin.price_adjustment import router as admin_price_adjustment_router
 from app.api.admin.dragon_boat_lottery import router as admin_dragon_boat_lottery_router
+from app.api.user.chat import router as user_chat_router
 from app.api.user.api_key import router as user_api_key_router
 from app.api.user.balance import router as user_balance_router
 from app.api.user.payment import router as user_payment_router
@@ -150,6 +151,7 @@ app.include_router(admin_price_adjustment_router)
 app.include_router(admin_dragon_boat_lottery_router)
 
 # Register routers - User
+app.include_router(user_chat_router)
 app.include_router(user_api_key_router)
 app.include_router(user_balance_router)
 app.include_router(user_payment_router)

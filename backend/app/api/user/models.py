@@ -13,6 +13,7 @@ from app.models.channel import Channel
 from app.schemas.common import ResponseModel
 from app.services.model_service import ModelService
 from app.services.agent_service import AgentService
+from app.services.chat_service import model_metadata, mapping_metadata
 from app.services.model_group_routing_service import ModelGroupRoutingService
 from app.core.exceptions import ServiceException
 
@@ -146,82 +147,6 @@ def list_chat_models(
         if not mapping_rows:
             continue
 
-        mappings = [row[0] for row in mapping_rows]
-        video_workbench_capabilities = {}
-        image_workbench_capabilities = {}
-        if m.model_type == "video":
-            video_workbench_capabilities = ModelService.merge_video_workbench_capabilities([
-                ModelService.resolve_video_workbench_capabilities(
-                    m.model_name,
-                    provider_variant=getattr(channel, "provider_variant", None),
-                    actual_model_name=mapping.actual_model_name,
-                )
-                for mapping, channel in mapping_rows
-            ])
-        if m.model_type == "image":
-            image_workbench_capabilities = ModelService.merge_image_workbench_capabilities([
-                ModelService.resolve_image_workbench_capabilities(
-                    m.model_name,
-                    provider_variant=getattr(channel, "provider_variant", None),
-                    actual_model_name=mapping.actual_model_name,
-                )
-                for mapping, channel in mapping_rows
-            ])
-
-        api_type = "openai"
-        if m.model_type == "chat":
-            has_chat_completions = False
-            for mp in mappings:
-                actual = mp.actual_model_name or ""
-                if not actual.startswith("responses:"):
-                    has_chat_completions = True
-                    break
-            api_type = "openai" if has_chat_completions else "anthropic"
-
-        result.append({
-            "id": m.id,
-            "model_name": m.model_name,
-            "display_name": m.display_name or m.model_name,
-            "model_type": m.model_type,
-            "model_series": getattr(m, "model_series", None) or ModelService.infer_model_series(m.model_name),
-            "model_category": getattr(m, "model_category", None),
-            "protocol_type": m.protocol_type,
-            "max_tokens": m.max_tokens,
-            "api_type": api_type,
-            "billing_type": m.billing_type,
-            "request_price": float(getattr(m, "request_price", 0) or 0),
-            "image_credit_multiplier": float(m.image_credit_multiplier or 1),
-            "image_resolution_rules": (
-                ModelService.list_image_resolution_rules(db, m.id)
-                if ModelService.supports_image_resolution_rules(
-                    m.model_name,
-                    m.model_type,
-                    m.billing_type,
-                )
-                else []
-            ),
-            "image_size_capabilities": (
-                list(ModelService.get_image_resolution_capabilities(m.model_name))
-                if m.model_type == "image"
-                else []
-            ),
-            "video_size_capabilities": (
-                list(ModelService.get_video_size_capabilities(m.model_name))
-                if m.model_type == "video"
-                else []
-            ),
-            "video_seconds_capabilities": (
-                list(ModelService.get_video_seconds_capabilities(m.model_name))
-                if m.model_type == "video"
-                else []
-            ),
-            "video_workbench_capabilities": video_workbench_capabilities,
-            "image_workbench_capabilities": image_workbench_capabilities,
-            "supports_image_edit": (
-                bool(image_workbench_capabilities.get("supports_edit"))
-                if image_workbench_capabilities
-                else ModelService.supports_image_edit(m.model_name)
-            ) if m.model_type == "image" else False,
-        })
+        result.append({**model_metadata(db, m), **mapping_metadata(m, mapping_rows)})
 
     return ResponseModel(data=result)

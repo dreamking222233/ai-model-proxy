@@ -10,8 +10,8 @@
           <div class="model-info">
             <div class="model-name">{{ selectedModelLabel }}</div>
             <div class="model-status">
-              <span class="status-dot" :class="{ 'status-dot--active': apiKey }"></span>
-              {{ apiKey ? '已连接' : '未连接' }}
+              <span class="status-dot" :class="{ 'status-dot--active': !routeHint }"></span>
+              {{ routeHint || '已就绪' }}
             </div>
           </div>
           <a-button size="small" type="primary" ghost class="switch-model-btn">
@@ -31,6 +31,7 @@
         </a-button>
       </div>
     </header>
+    <ChatGroupSelector v-bind="groupSelectorProps" @change="selectGroup" @refresh="loadChatCatalog" />
 
     <!-- Session Drawer -->
     <a-drawer
@@ -65,6 +66,7 @@
     >
       <ModelSelector
         :isAdmin="isAdmin"
+        :disabled="chatBusy"
         :models="modelList"
         :channels="channelList"
         :value="currentModel"
@@ -82,7 +84,7 @@
         </div>
         <h2 class="welcome-title">{{ isVideoModel ? 'AI 视频' : (isImageModel ? 'AI 生图' : 'AI 对话') }}</h2>
         <p class="welcome-desc">
-          {{ imageWelcomeText }}
+          {{ routeHint || imageWelcomeText }}
         </p>
       </div>
 
@@ -149,8 +151,8 @@
           <div class="toolbar-item">
             <span class="label">模式</span>
             <a-select v-model="videoActionMode" size="small" style="width: 86px" :dropdownMatchSelectWidth="false">
-              <a-select-option value="text">文生</a-select-option>
-              <a-select-option value="image">图生</a-select-option>
+              <a-select-option value="text" :disabled="videoCapabilities.supports_text_to_video === false">文生</a-select-option>
+              <a-select-option value="image" :disabled="videoCapabilities.supports_image_to_video === false">图生</a-select-option>
             </a-select>
           </div>
           <div class="toolbar-item">
@@ -202,7 +204,7 @@
           :placeholder="inputPlaceholder"
           :autoSize="{ minRows: 1, maxRows: 4 }"
           @keydown="handleKeydown"
-          :disabled="!apiKey || imageGenerating || videoGenerating"
+          :disabled="!!routeHint || imageGenerating || videoGenerating"
           class="mobile-textarea"
         />
         <div class="input-actions">
@@ -275,10 +277,9 @@
 import 'highlight.js/styles/github-dark.css'
 import ChatMessage from '@/components/chat/ChatMessage.vue'
 import SessionList from '@/components/chat/SessionList.vue'
+import chatGroupMixin from '@/components/chat/chatGroupMixin'
 import ModelSelector from '@/components/chat/ModelSelector.vue'
-import { getChatModels, getChannelsModels } from '@/api/chat'
-import { listApiKeys, revealApiKey, getBalance } from '@/api/user'
-import { getUser, getChatApiKeyStorageKey } from '@/utils/auth'
+import { getBalance } from '@/api/user'
 import { streamChat } from '@/utils/sse'
 import {
   getSessions,
@@ -300,6 +301,7 @@ var VIDEO_SECONDS_OPTIONS = [6, 10, 12, 16, 20]
 var VIDEO_SIZE_OPTIONS = ['720x1280', '1280x720', '1024x1024', '1024x1792', '1792x1024']
 
 export default {
+  mixins: [chatGroupMixin],
   name: 'MobileChat',
   components: {
     ChatMessage,
@@ -320,7 +322,6 @@ export default {
       currentModel: '',
       currentChannelId: null,
       // API Key
-      apiKey: '',
       // Input
       inputText: '',
       // Image generation
@@ -362,15 +363,9 @@ export default {
     storageNamespace: function () {
       return this.isAdmin ? 'admin_ai_chat' : 'user_ai_chat'
     },
-    apiKeyStorageKey: function () {
-      return getChatApiKeyStorageKey(getUser(), this.isAdmin)
-    },
     currentSession: function () {
       var id = this.currentSessionId
       return this.sessions.find(function (s) { return s.id === id }) || null
-    },
-    currentModelMeta: function () {
-      return this.resolveModelMeta(this.currentModel, this.currentChannelId)
     },
     currentMessages: function () {
       var msgs = this.currentSession ? this.currentSession.messages : []
@@ -417,6 +412,8 @@ export default {
       return DEFAULT_ASPECT_RATIOS
     },
     videoSecondsOptions: function () {
+      const options = this.isVideoImageMode ? this.videoCapabilities.seconds_options_with_reference : this.videoCapabilities.seconds_options_without_reference
+      if (options && options.length) return options
       var capabilities = Array.isArray(this.currentModelMeta && this.currentModelMeta.video_seconds_capabilities)
         ? this.currentModelMeta.video_seconds_capabilities
         : []
@@ -469,7 +466,8 @@ export default {
     canSend: function () {
       return this.inputText.trim() &&
         this.currentModel &&
-        this.apiKey &&
+        !this.routeHint &&
+        (!this.isVideoModel || (this.isVideoImageMode ? this.videoCapabilities.supports_image_to_video : this.videoCapabilities.supports_text_to_video) !== false) &&
         !this.streaming &&
         !this.imageGenerating &&
         !this.videoGenerating &&
@@ -479,7 +477,7 @@ export default {
         (!this.isVideoModel || this.hasEnoughVideoCredits)
     },
     inputPlaceholder: function () {
-      if (!this.apiKey) return '请先获取 API Key...'
+      if (this.routeHint) return this.routeHint
       if (!this.currentModel) return '请先选择模型...'
       if (this.isImageModel && !this.hasEnoughImageCredits) return '图片积分不足...'
       if (this.isVideoModel && !this.hasEnoughVideoCredits) return '媒体积分不足...'
@@ -504,6 +502,9 @@ export default {
       this.ensureVideoOptionsForCurrentModel()
     },
     videoActionMode: function () {
+      if (this.isVideoModel && !this.videoSecondsOptions.includes(this.selectedVideoSeconds)) {
+        this.selectedVideoSeconds = this.videoSecondsOptions[0]
+      }
       this.persistCurrentSessionVideoOptions()
     },
     selectedVideoSeconds: function () {
@@ -515,8 +516,7 @@ export default {
   },
   created: function () {
     this.loadSessions()
-    this.loadModels()
-    this.loadApiKey()
+    this.loadChatCatalog()
     this.loadBalance()
   },
   mounted: function () {
@@ -604,6 +604,8 @@ export default {
         return
       }
       var sessionOptions = (this.currentSession && this.currentSession.videoOptions) || {}
+      this.videoActionMode = this.videoCapabilities.supports_text_to_video === false ||
+        (sessionOptions.mode === 'image' && this.videoCapabilities.supports_image_to_video !== false) ? 'image' : 'text'
       var secondsOptions = this.videoSecondsOptions
       this.selectedVideoSeconds = Number(sessionOptions.seconds || this.selectedVideoSeconds || 10)
       if (secondsOptions.indexOf(this.selectedVideoSeconds) === -1) {
@@ -614,7 +616,6 @@ export default {
       if (sizeOptions.indexOf(this.selectedVideoSize) === -1) {
         this.selectedVideoSize = sizeOptions.indexOf('1280x720') !== -1 ? '1280x720' : (sizeOptions[0] || '1280x720')
       }
-      this.videoActionMode = sessionOptions.mode === 'image' ? 'image' : 'text'
       this.persistCurrentSessionVideoOptions()
     },
     persistCurrentSessionVideoOptions: function () {
@@ -634,6 +635,7 @@ export default {
       if (this.sessions.length > 0) {
         this.currentSessionId = this.sessions[0].id
         this.currentModel = this.sessions[0].model || ''
+        this.currentGroupId = this.sessions[0].groupId || null
         this.currentChannelId = this.sessions[0].channelId || null
         if (this.sessions[0].videoOptions) {
           this.videoActionMode = this.sessions[0].videoOptions.mode || this.videoActionMode
@@ -644,57 +646,16 @@ export default {
         this.hydrateSessionVideos(this.sessions[0])
       }
     },
-    loadModels: function () {
-      if (this.isAdmin) {
-        getChannelsModels().then(res => {
-          this.channelList = res.data || []
-          var modelMap = {}
-          this.channelList.forEach(ch => ch.models.forEach(m => { if (!modelMap[m.model_name]) modelMap[m.model_name] = m }))
-          this.modelList = Object.values(modelMap)
-          if (!this.currentModel && this.modelList.length > 0) this.currentModel = this.modelList[0].model_name
-          this.ensureImageOptionsForCurrentModel()
-          this.ensureVideoOptionsForCurrentModel()
-        }).catch(() => this.loadUserModels())
-      } else {
-        this.loadUserModels()
-      }
-    },
-    loadUserModels: function () {
-      getChatModels().then(res => {
-        this.modelList = res.data || []
-        if (!this.currentModel && this.modelList.length > 0) this.currentModel = this.modelList[0].model_name
-        this.ensureImageOptionsForCurrentModel()
-        this.ensureVideoOptionsForCurrentModel()
-      })
-    },
-    loadApiKey: function () {
-      var cached = sessionStorage.getItem(this.apiKeyStorageKey)
-      if (cached) {
-        this.apiKey = cached
-        this.hydrateSessionVideos(this.currentSession)
-        return
-      }
-      listApiKeys().then(res => {
-        var active = (res.data || []).find(k => k.status === 'active')
-        if (active) {
-          revealApiKey(active.id).then(r => {
-            if (r.data && r.data.key) {
-              this.apiKey = r.data.key
-              sessionStorage.setItem(this.apiKeyStorageKey, r.data.key)
-              this.hydrateSessionVideos(this.currentSession)
-            }
-          })
-        }
-      })
-    },
     loadBalance: function () {
       getBalance().then(res => {
         this.imageCreditBalance = Number((res.data || {}).image_credit_balance || 0)
       })
     },
     handleNewSession: function () {
+      if (this.chatBusy) return
       var session = createSession({
         model: this.currentModel,
+        groupId: this.currentGroupId,
         channelId: this.currentChannelId,
         videoOptions: {
           mode: this.videoActionMode,
@@ -713,23 +674,33 @@ export default {
       this.sessionDrawerVisible = false
     },
     handleSelectSessionWithClose: function (id) {
+      if (this.chatBusy) return
+      this.errorMsg = ''
+      this.clearEditImage()
+      this.clearVideoReference()
       this.currentSessionId = id
       this.sessionDrawerVisible = false
       var session = this.sessions.find(s => s.id === id)
       if (session) {
         this.currentModel = session.model || this.currentModel
         this.currentChannelId = session.channelId || null
+        this.restoreChatGroup(session.groupId)
         this.ensureVideoOptionsForCurrentModel()
         this.hydrateSessionImages(session)
         this.hydrateSessionVideos(session)
       }
     },
     handleModelChangeWithClose: function (model) {
+      if (this.chatBusy) return
+      const previousGroup = this.currentModel === model ? this.currentGroupId : null
       this.currentModel = model
+      this.errorMsg = ''
+      this.restoreChatGroup(previousGroup)
       this.modelSelectorVisible = false
       this.ensureVideoOptionsForCurrentModel()
       if (this.currentSession) {
         this.currentSession.model = model
+        this.currentSession.groupId = this.currentGroupId
         saveSession(this.currentSession, this.storageNamespace)
         this.refreshSessions()
       }
@@ -738,13 +709,16 @@ export default {
       this.currentChannelId = id
     },
     handleDeleteSession: function (id) {
+      if (this.chatBusy) return
       deleteSession(id, this.storageNamespace)
       this.refreshSessions()
       if (this.currentSessionId === id) {
         this.currentSessionId = this.sessions.length > 0 ? this.sessions[0].id : ''
+        if (this.currentSessionId) this.handleSelectSessionWithClose(this.currentSessionId)
       }
     },
     handleClearAll: function () {
+      if (this.chatBusy) return
       clearAll(this.storageNamespace)
       this.sessions = []
       this.currentSessionId = ''
@@ -765,9 +739,9 @@ export default {
     },
     handleSend: function () {
       if (!this.canSend) return
+      this.rememberChatRoute()
       if (this.isImageModel) {
-        if (this.isImageEditMode) this.handleEditImage()
-        else this.handleGenerateImage()
+        this.handleGenerateImage()
         return
       }
       if (this.isVideoModel) {
@@ -793,7 +767,8 @@ export default {
       var apiMessages = session.messages.filter(m => m.content).map(m => ({ role: m.role, content: m.content }))
 
       this.abortController = streamChat({
-        apiKey: this.apiKey,
+        siteHeaders: this.chatHeaders(),
+        groupId: this.currentGroupId,
         model: this.currentModel,
         apiType: this.currentModelApiType,
         messages: apiMessages,
@@ -806,26 +781,33 @@ export default {
           this.refreshSessions()
         },
         onError: err => {
+          if (this.streamingText) assistantMsg.content = this.streamingText
+          else session.messages.pop()
+          this.streamingText = ''
           this.streaming = false
+          saveSession(session, this.storageNamespace)
+          this.refreshSessions()
           this.errorMsg = err.message || '请求失败'
         }
       })
     },
     ensureCurrentSession: function () {
       if (this.currentSession) return this.currentSession
-      var session = createSession({ model: this.currentModel, channelId: this.currentChannelId }, this.storageNamespace)
+      var session = createSession({ model: this.currentModel, groupId: this.currentGroupId, channelId: this.currentChannelId }, this.storageNamespace)
       this.refreshSessions()
       this.currentSessionId = session.id
       return session
     },
     // Image Generation Logic (simplified for MobileChat.vue)
     handleGenerateImage: function () {
+      if (!this.canSend || !this.isImageModel) return
       var prompt = this.inputText.trim()
       var session = this.ensureCurrentSession()
+      this.errorMsg = ''
       this.inputText = ''
       this.imageGenerating = true
       
-      session.messages.push({ role: 'user', content: prompt, timestamp: Date.now(), requestKind: 'image_generation' })
+      session.messages.push({ role: 'user', content: prompt, timestamp: Date.now(), requestKind: this.isImageEditMode ? 'image_edit' : 'image_generation' })
       var lastMsg = { role: 'assistant', kind: 'image_generating', content: '正在生成图片，可能需要数分钟...', timestamp: Date.now(), images: [], meta: { aspectRatio: this.selectedAspectRatio } }
       session.messages.push(lastMsg)
       saveSession(session, this.storageNamespace)
@@ -860,10 +842,21 @@ export default {
         }, IMAGE_REQUEST_TIMEOUT_MS)
       }
 
-      return fetch(this.relayBase + '/v1/images/generations', {
+      const headers = this.chatHeaders()
+      const payload = { model: this.currentModel, prompt, response_format: 'b64_json', image_size: this.selectedImageSize, aspect_ratio: this.selectedAspectRatio, n: 1 }
+      let body
+      if (this.isImageEditMode) {
+        body = new FormData()
+        Object.entries(payload).forEach(([key, value]) => body.append(key, value))
+        body.append('image', this.editImageFile, this.editImageName || 'upload.png')
+      } else {
+        headers['Content-Type'] = 'application/json'
+        body = JSON.stringify(payload)
+      }
+      return fetch(this.chatMediaUrl(this.isImageEditMode ? 'images/edits' : 'images/generations'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + this.apiKey },
-        body: JSON.stringify({ model: this.currentModel, prompt, response_format: 'b64_json', image_size: this.selectedImageSize, aspect_ratio: this.selectedAspectRatio, n: 1 }),
+        headers,
+        body,
         signal: controller ? controller.signal : undefined
       }).then(r => {
         if (timeoutId) clearTimeout(timeoutId)
@@ -1025,8 +1018,10 @@ export default {
     },
     handleGenerateImageToVideo: function () {
       if (!this.videoReferenceFile || !this.videoReferencePreviewUrl) return
+      if (!this.canSend || !this.isImageModel) return
       var prompt = this.inputText.trim()
       var session = this.ensureCurrentSession()
+      this.errorMsg = ''
       var sourceCacheKey = session.id + '_video_source_' + Date.now()
       var sourceName = this.videoReferenceName || 'reference.png'
       this.$set(this.runtimeImageMap, sourceCacheKey, this.videoReferencePreviewUrl)
@@ -1132,12 +1127,9 @@ export default {
         }, VIDEO_REQUEST_TIMEOUT_MS)
         this.abortController = controller
       }
-      var headers = {
-        'Authorization': 'Bearer ' + this.apiKey
-      }
-      if (this.currentChannelId) headers['X-Channel-Id'] = String(this.currentChannelId)
+      var headers = this.chatHeaders()
 
-      return fetch(this.relayBase + '/v1/created/video', {
+      return fetch(this.chatMediaUrl('created/video'), {
         method: 'POST',
         headers: headers,
         body: formData,
@@ -1176,11 +1168,7 @@ export default {
       if (!url) return Promise.resolve('')
       if (this.runtimeVideoMap[url]) return Promise.resolve(this.runtimeVideoMap[url])
       var self = this
-      return fetch(url, {
-        headers: {
-          'Authorization': 'Bearer ' + this.apiKey
-        }
-      }).then(function (response) {
+      return this.fetchChatVideo(url).then(function (response) {
         if (!response.ok) return ''
         return response.blob()
       }).then(function (blob) {
@@ -1205,7 +1193,7 @@ export default {
       return urls
     },
     hydrateSessionVideos: function (session) {
-      if (!this.apiKey || !session) return Promise.resolve()
+      if (!session) return Promise.resolve()
       var self = this
       var urls = this.collectSessionVideoContentUrls(session)
       if (!urls.length) return Promise.resolve()
@@ -1251,15 +1239,22 @@ export default {
       }
     },
     handleEditGeneratedImage: function (data) {
+      if (this.chatBusy) return
+      if (!this.supportsImageEdit) return this.$message.warning('请先选择支持编辑的模型分组')
+      const src = this.runtimeImageMap[data.cacheKey]
+      if (!src) return this.$message.warning('图片缓存不存在，请重新生成')
       this.imageActionMode = 'edit'
-      this.editImagePreviewUrl = this.runtimeImageMap[data.cacheKey]
-      // In a real app we might need to convert dataURL back to File for the API
-      // But for simplicity in this draft, we'll assume the user might upload or we handle it
+      this.editImagePreviewUrl = src
+      this.editImageName = data.name || 'image.png'
+      const bytes = Uint8Array.from(atob(src.split(',')[1]), c => c.charCodeAt(0))
+      this.editImageFile = new File([bytes], this.editImageName, { type: src.slice(5, src.indexOf(';')) })
       this.$message.info('已选择图片，请输入编辑要求')
     },
     handleRegenerateImage: function (data) {
+      if (this.chatBusy) return
       this.inputText = data.prompt
-      this.handleGenerateImage()
+      this.imageActionMode = 'generate'
+      this.$message.info('已回填提示词，请确认模型和分组后发送')
     }
   }
 }

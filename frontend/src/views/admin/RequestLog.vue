@@ -423,6 +423,7 @@
               <a-badge v-else-if="selectedRecord.status === 'timeout'" status="warning" text="超时" />
               <a-badge v-else-if="selectedRecord.status === 'pending'" status="processing" text="处理中" />
               <a-badge v-else status="default" :text="String(selectedRecord.status || '-')" />
+              <a-tag v-if="selectedRecord.request_source === 'site_chat'" color="blue">站内对话</a-tag>
               <a-tag v-if="selectedRecord.request_type" class="detail-chip">{{ getRequestTypeText(selectedRecord) }}</a-tag>
             </div>
             <div class="detail-subtitle">

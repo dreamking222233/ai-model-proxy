@@ -1,3 +1,5 @@
+import { siteChatUrl } from './chatGroup'
+
 /**
  * SSE streaming utility for AI chat
  * Supports both OpenAI (/v1/chat/completions) and Anthropic (/v1/messages) protocols
@@ -6,7 +8,8 @@
 /**
  * Send a streaming chat completion request
  * @param {Object} options
- * @param {string} options.apiKey - User's API key (Bearer token)
+ * @param {number} [options.groupId] - Selected group for site chat
+ * @param {Object} [options.siteHeaders] - Login headers for site chat
  * @param {string} options.model - Model name
  * @param {Array} options.messages - Chat messages array [{role, content}]
  * @param {string} [options.apiType] - "openai" or "anthropic" (default: "openai")
@@ -18,7 +21,6 @@
  * @returns {AbortController}
  */
 export function streamChat(options) {
-  var apiKey = options.apiKey
   var model = options.model
   var messages = options.messages
   var apiType = options.apiType || 'openai'
@@ -30,10 +32,17 @@ export function streamChat(options) {
 
   var baseURL = process.env.VUE_APP_BASE_API || ''
 
+  const site = !!options.siteHeaders
+  const headers = { 'Content-Type': 'application/json', ...options.siteHeaders }
   if (apiType === 'anthropic') {
-    _streamAnthropic(baseURL, apiKey, model, messages, onMessage, onDone, onError, controller)
+    const url = site ? siteChatUrl(options.groupId, 'messages') : baseURL + '/v1/messages'
+    if (!site) headers['x-api-key'] = options.apiKey
+    headers['anthropic-version'] = '2023-06-01'
+    _streamAnthropic(url, headers, model, messages, onMessage, onDone, onError, controller)
   } else {
-    _streamOpenAI(baseURL, apiKey, model, messages, onMessage, onDone, onError, controller, extraPayload)
+    const url = site ? siteChatUrl(options.groupId, 'completions') : baseURL + '/v1/chat/completions'
+    if (!site) headers.Authorization = 'Bearer ' + options.apiKey
+    _streamOpenAI(url, headers, model, messages, onMessage, onDone, onError, controller, extraPayload)
   }
 
   return controller
@@ -43,8 +52,7 @@ export function streamChat(options) {
  * OpenAI protocol: POST /v1/chat/completions
  * SSE format: data: {"choices":[{"delta":{"content":"..."}}]}
  */
-function _streamOpenAI(baseURL, apiKey, model, messages, onMessage, onDone, onError, controller, extraPayload) {
-  var url = baseURL + '/v1/chat/completions'
+function _streamOpenAI(url, headers, model, messages, onMessage, onDone, onError, controller, extraPayload) {
   var fullText = ''
   var done = false
 
@@ -56,10 +64,7 @@ function _streamOpenAI(baseURL, apiKey, model, messages, onMessage, onDone, onEr
 
   fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + apiKey
-    },
+    headers,
     body: JSON.stringify(payload),
     signal: controller.signal
   })
@@ -120,8 +125,7 @@ function _streamOpenAI(baseURL, apiKey, model, messages, onMessage, onDone, onEr
  * Anthropic protocol: POST /v1/messages
  * SSE format: event: content_block_delta + data: {"delta":{"text":"..."}}
  */
-function _streamAnthropic(baseURL, apiKey, model, messages, onMessage, onDone, onError, controller) {
-  var url = baseURL + '/v1/messages'
+function _streamAnthropic(url, headers, model, messages, onMessage, onDone, onError, controller) {
   var fullText = ''
   var done = false
 
@@ -152,11 +156,7 @@ function _streamAnthropic(baseURL, apiKey, model, messages, onMessage, onDone, o
 
   fetch(url, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01'
-    },
+    headers,
     body: JSON.stringify(body),
     signal: controller.signal
   })

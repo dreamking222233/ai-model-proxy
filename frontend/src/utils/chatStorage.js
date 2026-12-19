@@ -191,6 +191,7 @@ export function createSession(options, namespace) {
     title: '新对话',
     model: options.model || '',
     channelId: options.channelId || null,
+    groupId: options.groupId || null,
     imageOptions: options.imageOptions || null,
     videoOptions: options.videoOptions || null,
     messages: [],

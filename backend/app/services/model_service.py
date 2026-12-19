@@ -1412,6 +1412,15 @@ class ModelService:
         return model
 
     @staticmethod
+    def is_channel_available(channel: Channel, now: datetime) -> bool:
+        """An expired breaker allows a recovery attempt even before the next health check."""
+        if not channel.enabled:
+            return False
+        if channel.circuit_breaker_until:
+            return channel.circuit_breaker_until <= now
+        return bool(channel.is_healthy)
+
+    @staticmethod
     def get_available_channels(
         db: Session, unified_model_id: int, group_id: Optional[int] = None
     ) -> list[tuple[Channel, str]]:
@@ -1452,18 +1461,8 @@ class ModelService:
             if not channel:
                 continue
 
-            # Check circuit breaker
-            if channel.circuit_breaker_until and channel.circuit_breaker_until > now:
+            if not ModelService.is_channel_available(channel, now):
                 continue
-
-            # If circuit breaker has expired, allow the channel through
-            # (health check or successful request will reset it)
-            if not channel.is_healthy:
-                # If circuit_breaker_until has passed, allow it as a recovery attempt
-                if channel.circuit_breaker_until and channel.circuit_breaker_until <= now:
-                    pass  # allow recovery attempt
-                else:
-                    continue
 
             results.append((channel, mapping.actual_model_name))
 

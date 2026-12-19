@@ -282,6 +282,7 @@ class LogService:
             "model",
             "protocol_type",
             "request_type",
+            "request_source",
             "billing_type",
             "is_stream",
             "input_tokens",
@@ -619,6 +620,10 @@ class LogService:
                 "agent_id": log.agent_id,
                 "username": user_map.get(log.user_id),
                 "user_api_key_id": log.user_api_key_id,
+                "request_source": (
+                    "api_key" if log.user_api_key_id else
+                    "site_chat" if log.user_id and log.group_id_snapshot else None
+                ),
                 "channel_id": log.channel_id,
                 "group_id_snapshot": log.group_id_snapshot,
                 "group_name_snapshot": log.group_name_snapshot,

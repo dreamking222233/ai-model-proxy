@@ -745,6 +745,8 @@ class ChannelPassthroughService:
         request_data: dict,
         protocol: str,
         normal_handler,
+        *,
+        site_chat_headers: Optional[dict[str, str]] = None,
     ) -> Response:
         from app.services.proxy_service import ProxyService
         requested_model = str(request_data.get("model") or "")
@@ -756,9 +758,17 @@ class ChannelPassthroughService:
                 [int(candidate.channel.id) for candidate in normal],
             )
         candidates = ChannelPassthroughService.merge_candidates(passthrough, normal)
-        raw_body = await request.body()
-        raw_headers = list(request.scope.get("headers") or [])
-        query_string = request.scope.get("query_string") or b""
+        if site_chat_headers is not None:
+            # Never forward a site JWT, cookies, internal route or query to a native channel.
+            raw_body = json.dumps(request_data, ensure_ascii=False).encode()
+            raw_headers = [(k.encode(), v.encode()) for k, v in site_chat_headers.items()]
+            query_string = b""
+            incoming_path = "/v1/messages" if protocol == "anthropic" else "/v1/chat/completions"
+        else:
+            raw_body = await request.body()
+            raw_headers = list(request.scope.get("headers") or [])
+            query_string = request.scope.get("query_string") or b""
+            incoming_path = request.url.path
         client_ip = request.client.host if request.client else None
         last_error = None
         last_upstream_error: Optional[PassthroughUpstreamError] = None
@@ -769,7 +779,7 @@ class ChannelPassthroughService:
                 else:
                     response = await ChannelPassthroughService.forward_http(
                         db, user, api_key_record, candidate, request_data, raw_body, raw_headers,
-                        request.url.path, query_string, client_ip, protocol,
+                        incoming_path, query_string, client_ip, protocol,
                     )
                 if isinstance(response, StreamingResponse):
                     response, usable = await ChannelPassthroughService._prefetch_stream(response, protocol)

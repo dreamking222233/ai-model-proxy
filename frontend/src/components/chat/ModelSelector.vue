@@ -20,7 +20,7 @@
 
     <a-popover
       v-model="panelVisible"
-      trigger="click"
+      :trigger="disabled ? [] : 'click'"
       placement="bottomLeft"
       overlayClassName="model-selector-popover"
     >
@@ -107,6 +107,7 @@
               type="button"
               class="model-option-item"
               :class="{ active: model.model_name === selectedModel }"
+              :disabled="disabled"
               @click="selectModel(model.model_name)"
             >
               <div class="model-option-main">
@@ -132,7 +133,7 @@
         </div>
       </template>
 
-      <button type="button" class="selector-trigger">
+      <button type="button" class="selector-trigger" :aria-disabled="disabled">
         <div class="selector-trigger-text">
           <div class="selector-trigger-label">当前模型</div>
           <div class="selector-trigger-name">{{ selectedModelLabel }}</div>
@@ -181,6 +182,7 @@ var TYPE_LABELS = {
 export default {
   name: 'ModelSelector',
   props: {
+    disabled: Boolean,
     isAdmin: {
       type: Boolean,
       default: false

@@ -50,7 +50,7 @@ class ModelGroupRoutingService:
     @staticmethod
     def resolve_context(
         db: Session,
-        api_key_record: Optional[UserApiKey],
+        api_key_record: UserApiKey | ModelGroupRouteContext | None,
         unified_model: UnifiedModel,
         *,
         allow_unresolved_group: bool = False,
@@ -61,8 +61,14 @@ class ModelGroupRoutingService:
         upgraded: if no group table/rows exist, the legacy ungrouped mapping path is
         still usable. Once groups exist, a missing default is reported explicitly.
         """
-        mode = ModelGroupRoutingService._normalise_mode(api_key_record)
         series = ModelGroupRoutingService._series(unified_model)
+        # The authenticated chat endpoint supplies an already validated snapshot.
+        # Both native dispatch and normal forwarding must retain the same group.
+        if isinstance(api_key_record, ModelGroupRouteContext):
+            if not api_key_record.group_id or api_key_record.model_series != series:
+                raise ServiceException(403, "所选分组与模型系列不匹配", "MODEL_GROUP_SERIES_MISMATCH")
+            return api_key_record
+        mode = ModelGroupRoutingService._normalise_mode(api_key_record)
 
         # Import lazily so model metadata can be loaded by migration/bootstrap code.
         try:

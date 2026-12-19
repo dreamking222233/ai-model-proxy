@@ -21,3 +21,7 @@ export function getChannelsModels() {
     method: 'get'
   })
 }
+
+export function getChatCatalog() {
+  return request({ url: '/api/user/chat/catalog', method: 'get' })
+}

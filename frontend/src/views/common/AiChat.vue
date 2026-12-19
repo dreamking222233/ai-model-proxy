@@ -31,6 +31,7 @@
           />
           <ModelSelector
             :isAdmin="isAdmin"
+            :disabled="chatBusy"
             :models="modelList"
             :channels="channelList"
             :value="currentModel"
@@ -38,18 +39,9 @@
             @change="handleModelChangeEvent"
             @channel-change="handleChannelChangeEvent"
           />
+          <ChatGroupSelector v-if="!isAdmin" v-bind="groupSelectorProps" @change="selectGroup" @refresh="loadChatCatalog" />
         </div>
         <div class="topbar-right">
-          <a-tooltip v-if="!apiKey && !isAdmin" title="需要 API Key 才能调用">
-            <a-tag color="red" class="apikey-tag">
-              <a-icon type="warning" /> 无 API Key
-            </a-tag>
-          </a-tooltip>
-          <a-tooltip v-if="apiKey && !isAdmin" title="API Key 已就绪">
-            <a-tag color="green" class="apikey-tag">
-              <a-icon type="check-circle" /> 已连接
-            </a-tag>
-          </a-tooltip>
           <a-tooltip v-if="isImageModel || isVideoModel" :title="isVideoModel ? videoBalanceHint : imageBalanceHint">
             <a-tag color="gold" class="apikey-tag">
               <a-icon :type="isVideoModel ? 'video-camera' : 'picture'" /> 媒体积分 {{ formatCredit(imageCreditBalance) }}
@@ -78,7 +70,7 @@
           </div>
           <h2 class="welcome-title">{{ isVideoModel ? 'AI 视频' : (isImageModel ? 'AI 生图' : 'AI 对话') }}</h2>
           <p class="welcome-desc">
-            {{ imageWelcomeText }}
+            {{ routeHint || imageWelcomeText }}
           </p>
         </div>
 
@@ -136,8 +128,8 @@
           <div class="image-toolbar-item image-toolbar-item--mode">
             <div class="image-toolbar-label">模式</div>
             <a-radio-group v-model="videoActionMode" size="small" button-style="solid">
-              <a-radio-button value="text">文生视频</a-radio-button>
-              <a-radio-button value="image">图生视频</a-radio-button>
+              <a-radio-button value="text" :disabled="videoCapabilities.supports_text_to_video === false">文生视频</a-radio-button>
+              <a-radio-button value="image" :disabled="videoCapabilities.supports_image_to_video === false">图生视频</a-radio-button>
             </a-radio-group>
           </div>
           <div class="image-toolbar-item">
@@ -233,7 +225,7 @@
             :placeholder="inputPlaceholder"
             :autoSize="{ minRows: 1, maxRows: 6 }"
             @keydown="handleKeydown"
-            :disabled="!apiKey || imageGenerating || videoGenerating"
+            :disabled="!!routeHint || imageGenerating || videoGenerating"
             class="chat-textarea"
           />
           <div class="input-actions">
@@ -415,6 +407,7 @@
 import 'highlight.js/styles/github-dark.css'
 import ChatMessage from '@/components/chat/ChatMessage.vue'
 import SessionList from '@/components/chat/SessionList.vue'
+import chatGroupMixin from '@/components/chat/chatGroupMixin'
 import ModelSelector from '@/components/chat/ModelSelector.vue'
 import { getChatModels, getChannelsModels } from '@/api/chat'
 import { getSiteConfig, getBalance } from '@/api/user'
@@ -451,6 +444,7 @@ var VIDEO_RESOLUTION_OPTIONS = ['480p', '720p']
 var VIDEO_PRESET_OPTIONS = ['normal', 'fun', 'spicy', 'custom']
 
 export default {
+  mixins: [chatGroupMixin],
   name: 'AiChat',
   components: {
     ChatMessage,
@@ -525,9 +519,6 @@ export default {
       var id = this.currentSessionId
       return this.sessions.find(function (s) { return s.id === id }) || null
     },
-    currentModelMeta: function () {
-      return this.resolveModelMeta(this.currentModel, this.currentChannelId)
-    },
     currentMessages: function () {
       var msgs = this.currentSession ? this.currentSession.messages : []
       // During streaming, override the last assistant message content
@@ -572,6 +563,8 @@ export default {
       return DEFAULT_ASPECT_RATIOS
     },
     videoSecondsOptions: function () {
+      const options = this.isVideoImageMode ? this.videoCapabilities.seconds_options_with_reference : this.videoCapabilities.seconds_options_without_reference
+      if (options && options.length) return options
       var capabilities = Array.isArray(this.currentModelMeta && this.currentModelMeta.video_seconds_capabilities)
         ? this.currentModelMeta.video_seconds_capabilities
         : []
@@ -647,7 +640,8 @@ export default {
     canSend: function () {
       return this.inputText.trim() &&
         this.currentModel &&
-        this.apiKey &&
+        !this.routeHint &&
+        (!this.isVideoModel || (this.isVideoImageMode ? this.videoCapabilities.supports_image_to_video : this.videoCapabilities.supports_text_to_video) !== false) &&
         !this.streaming &&
         !this.imageGenerating &&
         !this.videoGenerating &&
@@ -660,7 +654,7 @@ export default {
       return (this.currentModelMeta && this.currentModelMeta.api_type) || 'openai'
     },
     inputPlaceholder: function () {
-      if (!this.apiKey) return this.isAdmin ? '正在准备中...' : '请先获取 API Key...'
+      if (this.routeHint) return this.routeHint
       if (!this.currentModel) return '请先选择模型...'
       if (this.isImageModel && !this.hasEnoughImageCredits) return '图片积分不足，请先充值后再生成...'
       if (this.isVideoModel && !this.hasEnoughVideoCredits) return '媒体积分不足，请先充值后再生成视频...'
@@ -1160,6 +1154,9 @@ console.log(response.choices[0].message.content);`
       this.persistCurrentSessionImageOptions()
     },
     videoActionMode: function () {
+      if (this.isVideoModel && !this.videoSecondsOptions.includes(this.selectedVideoSeconds)) {
+        this.selectedVideoSeconds = this.videoSecondsOptions[0]
+      }
       this.persistCurrentSessionVideoOptions()
     },
     selectedVideoSeconds: function () {
@@ -1178,7 +1175,7 @@ console.log(response.choices[0].message.content);`
   created: function () {
     this.loadSessions()
     this.loadModels()
-    this.loadApiKey()
+    if (this.isAdmin) this.loadApiKey()
     this.loadBalance()
     this.loadSiteConfig()
     this.checkMobile()
@@ -1283,6 +1280,8 @@ console.log(response.choices[0].message.content);`
         return
       }
       var sessionOptions = this.currentSession && this.currentSession.videoOptions ? this.currentSession.videoOptions : {}
+      this.videoActionMode = this.videoCapabilities.supports_text_to_video === false ||
+        (sessionOptions.mode === 'image' && this.videoCapabilities.supports_image_to_video !== false) ? 'image' : 'text'
       var sizeOptions = this.videoSizeOptions
       var nextSize = sessionOptions.size || this.selectedVideoSize || '1792x1024'
       if (sizeOptions.indexOf(nextSize) === -1) {
@@ -1301,7 +1300,6 @@ console.log(response.choices[0].message.content);`
       if (VIDEO_PRESET_OPTIONS.indexOf(this.selectedVideoPreset) === -1) {
         this.selectedVideoPreset = 'normal'
       }
-      this.videoActionMode = sessionOptions.mode === 'image' ? 'image' : 'text'
       this.persistCurrentSessionVideoOptions()
     },
     persistCurrentSessionImageOptions: function () {
@@ -1332,6 +1330,7 @@ console.log(response.choices[0].message.content);`
       }
       var session = createSession({
         model: this.currentModel,
+        groupId: this.currentGroupId,
         channelId: this.currentChannelId,
         imageOptions: {
           size: this.selectedImageSize,
@@ -1357,6 +1356,7 @@ console.log(response.choices[0].message.content);`
       if (this.sessions.length > 0) {
         this.currentSessionId = this.sessions[0].id
         this.currentModel = this.sessions[0].model || ''
+        this.currentGroupId = this.sessions[0].groupId || null
         this.currentChannelId = this.sessions[0].channelId || null
         if (this.sessions[0].imageOptions) {
           this.selectedImageSize = this.sessions[0].imageOptions.size || this.selectedImageSize
@@ -1402,7 +1402,7 @@ console.log(response.choices[0].message.content);`
           self.loadUserModels()
         })
       } else {
-        this.loadUserModels()
+        this.loadChatCatalog()
       }
     },
 
@@ -1441,9 +1441,6 @@ console.log(response.choices[0].message.content);`
       })
     },
 
-    _createChatApiKey: function () {
-      this.loadApiKey()
-    },
     loadBalance: function () {
       var self = this
       getBalance().then(function (res) {
@@ -1456,10 +1453,12 @@ console.log(response.choices[0].message.content);`
 
     // ============ Session Management ============
     handleNewSession: function () {
+      if (this.chatBusy) return
       this.clearEditImage()
       this.clearVideoReference()
       var session = createSession({
         model: this.currentModel,
+        groupId: this.currentGroupId,
         channelId: this.currentChannelId,
         imageOptions: {
           size: this.selectedImageSize,
@@ -1486,6 +1485,7 @@ console.log(response.choices[0].message.content);`
     },
 
     handleSelectSession: function (id) {
+      if (this.chatBusy) return
       this.clearEditImage()
       this.clearVideoReference()
       this.currentSessionId = id
@@ -1494,6 +1494,7 @@ console.log(response.choices[0].message.content);`
       if (session) {
         this.currentModel = session.model || this.currentModel
         this.currentChannelId = session.channelId || null
+        this.restoreChatGroup(session.groupId)
         if (session.imageOptions) {
           this.selectedImageSize = session.imageOptions.size || this.selectedImageSize
           this.selectedAspectRatio = session.imageOptions.aspectRatio || this.selectedAspectRatio
@@ -1516,6 +1517,7 @@ console.log(response.choices[0].message.content);`
     },
 
     handleDeleteSession: function (id) {
+      if (this.chatBusy) return
       var target = this.sessions.find(function (s) { return s.id === id })
       if (target) {
         this.dropRuntimeImages(collectSessionImageCacheKeys(target))
@@ -1526,13 +1528,13 @@ console.log(response.choices[0].message.content);`
         this.currentSessionId = this.sessions.length > 0 ? this.sessions[0].id : ''
         if (this.currentSessionId) {
           var nextSession = this.sessions.find(function (s) { return s.id === this.currentSessionId }.bind(this))
-          this.hydrateSessionImages(nextSession)
-          this.hydrateSessionVideos(nextSession)
+          this.handleSelectSession(nextSession.id)
         }
       }
     },
 
     handleClearAll: function () {
+      if (this.chatBusy) return
       clearAll(this.storageNamespace)
       this.sessions = []
       this.currentSessionId = ''
@@ -1543,7 +1545,11 @@ console.log(response.choices[0].message.content);`
 
     // ============ Model & Channel ============
     handleModelChangeEvent: function (model) {
+      if (this.chatBusy) return
+      const previousGroup = this.currentModel === model ? this.currentGroupId : null
       this.currentModel = model
+      this.errorMsg = ''
+      this.restoreChatGroup(previousGroup)
       if (!this.supportsImageEdit) {
         this.clearEditImage()
       }
@@ -1552,6 +1558,7 @@ console.log(response.choices[0].message.content);`
       }
       if (this.currentSession) {
         this.currentSession.model = model
+        this.currentSession.groupId = this.currentGroupId
         saveSession(this.currentSession, this.storageNamespace)
         this.refreshSessions()
       }
@@ -1675,6 +1682,7 @@ console.log(response.choices[0].message.content);`
 
     handleSend: function () {
       if (!this.canSend) return
+      this.rememberChatRoute()
       if (this.isImageModel) {
         if (this.isImageEditMode) {
           this.handleEditImage()
@@ -1734,6 +1742,8 @@ console.log(response.choices[0].message.content);`
 
       self.abortController = streamChat({
         apiKey: self.apiKey,
+        siteHeaders: self.isAdmin ? null : self.chatHeaders(),
+        groupId: self.currentGroupId,
         model: self.currentModel,
         apiType: self.currentModelApiType,
         messages: apiMessages,
@@ -1958,9 +1968,9 @@ console.log(response.choices[0].message.content);`
 
       var headers = {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + this.apiKey
+        ...this.chatHeaders()
       }
-      if (this.currentChannelId) {
+      if (this.isAdmin && this.currentChannelId) {
         headers['X-Channel-Id'] = String(this.currentChannelId)
       }
 
@@ -1973,7 +1983,7 @@ console.log(response.choices[0].message.content);`
         n: 1
       }
 
-      return fetch(this.runtimeRelayBase + '/v1/images/generations', {
+      return fetch(this.chatMediaUrl('images/generations'), {
         method: 'POST',
         headers: headers,
         body: JSON.stringify(payload),
@@ -2026,10 +2036,8 @@ console.log(response.choices[0].message.content);`
         return Promise.reject(new Error('待编辑图片不存在，请重新上传'))
       }
 
-      var headers = {
-        'Authorization': 'Bearer ' + this.apiKey
-      }
-      if (this.currentChannelId) {
+      var headers = this.chatHeaders()
+      if (this.isAdmin && this.currentChannelId) {
         headers['X-Channel-Id'] = String(this.currentChannelId)
       }
 
@@ -2042,7 +2050,7 @@ console.log(response.choices[0].message.content);`
       formData.append('n', '1')
       formData.append('image', imageFile, imageName || imageFile.name || 'upload.png')
 
-      return fetch(this.runtimeRelayBase + '/v1/image/edit', {
+      return fetch(this.chatMediaUrl('images/edits'), {
         method: 'POST',
         headers: headers,
         body: formData,
@@ -2247,10 +2255,8 @@ console.log(response.choices[0].message.content);`
           controller.abort()
         }, VIDEO_REQUEST_TIMEOUT_MS)
       }
-      var headers = {
-        'Authorization': 'Bearer ' + this.apiKey
-      }
-      if (this.currentChannelId) {
+      var headers = this.chatHeaders()
+      if (this.isAdmin && this.currentChannelId) {
         headers['X-Channel-Id'] = String(this.currentChannelId)
       }
       var formData = new FormData()
@@ -2262,7 +2268,7 @@ console.log(response.choices[0].message.content);`
       formData.append('preset', this.selectedVideoPreset)
       formData.append('input_reference[]', imageFile, imageName || imageFile.name || 'reference.png')
 
-      return fetch(this.runtimeRelayBase + '/v1/created/video', {
+      return fetch(this.chatMediaUrl('created/video'), {
         method: 'POST',
         headers: headers,
         body: formData,
@@ -2298,10 +2304,8 @@ console.log(response.choices[0].message.content);`
           controller.abort()
         }, VIDEO_REQUEST_TIMEOUT_MS)
       }
-      var headers = {
-        'Authorization': 'Bearer ' + this.apiKey
-      }
-      if (this.currentChannelId) {
+      var headers = this.chatHeaders()
+      if (this.isAdmin && this.currentChannelId) {
         headers['X-Channel-Id'] = String(this.currentChannelId)
       }
       var formData = new FormData()
@@ -2312,7 +2316,7 @@ console.log(response.choices[0].message.content);`
       formData.append('resolution_name', this.selectedVideoResolution)
       formData.append('preset', this.selectedVideoPreset)
 
-      return fetch(this.runtimeRelayBase + '/v1/created/video', {
+      return fetch(this.chatMediaUrl('created/video'), {
         method: 'POST',
         headers: headers,
         body: formData,
@@ -2344,10 +2348,7 @@ console.log(response.choices[0].message.content);`
       if (!url) return Promise.resolve('')
       if (this.runtimeVideoMap[url]) return Promise.resolve(this.runtimeVideoMap[url])
       var self = this
-      var headers = {
-        'Authorization': 'Bearer ' + this.apiKey
-      }
-      return fetch(url, { headers: headers })
+      return this.fetchChatVideo(url)
         .then(function (response) {
           if (!response.ok) return ''
           return response.blob()
@@ -2406,7 +2407,7 @@ console.log(response.choices[0].message.content);`
       return urls
     },
     hydrateSessionVideos: function (session) {
-      if (!this.apiKey || !session) return Promise.resolve()
+      if ((this.isAdmin && !this.apiKey) || !session) return Promise.resolve()
       var self = this
       var urls = this.collectSessionVideoContentUrls(session)
       if (!urls.length) return Promise.resolve()
@@ -2508,6 +2509,7 @@ console.log(response.choices[0].message.content);`
     },
     findModelMetaByName: function (modelName) {
       if (!modelName) return null
+      if (modelName === this.currentModel) return this.currentModelMeta
       return this.resolveModelMeta(modelName, this.currentChannelId) || this.resolveModelMeta(modelName, null)
     },
     findFallbackEditableImageModel: function () {
@@ -2640,12 +2642,14 @@ console.log(response.choices[0].message.content);`
       }, 60000)
     },
     handleEditGeneratedImage: function (payload) {
+      if (this.chatBusy) return
       var self = this
       var cacheKey = payload && payload.cacheKey
       var prompt = (payload && payload.prompt) || ''
       var targetModelName = (payload && payload.model) || this.currentModel
       var targetMeta = this.findModelMetaByName(targetModelName)
       if (!targetMeta || !targetMeta.supports_image_edit) {
+        if (!this.isAdmin) return this.$message.warning('请先选择支持编辑的模型和分组')
         targetMeta = this.findFallbackEditableImageModel()
       }
       if (!targetMeta) {
@@ -2677,6 +2681,7 @@ console.log(response.choices[0].message.content);`
       })
     },
     handleRegenerateImage: function (payload) {
+      if (this.chatBusy) return
       var targetModelName = payload && payload.model
       if (targetModelName && targetModelName !== this.currentModel && this.findModelMetaByName(targetModelName)) {
         this.handleModelChangeEvent(targetModelName)
@@ -2776,7 +2781,9 @@ console.log(response.choices[0].message.content);`
 
 /* Glass Topbar */
 .chat-topbar {
-  height: 60px;
+  min-height: 60px;
+  flex-wrap: wrap;
+  row-gap: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2789,6 +2796,7 @@ console.log(response.choices[0].message.content);`
 
 .topbar-left {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   min-width: 0;

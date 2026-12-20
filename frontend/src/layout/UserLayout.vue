@@ -1,21 +1,35 @@
 <template>
   <a-layout id="user-layout" class="ios-layout">
-    <!-- 桌面端：iOS 轻量毛玻璃固定侧边栏（3 处真毛玻璃壳层之一） -->
+    <!-- 桌面端：光学瓷白毛玻璃固定侧边栏 -->
     <a-layout-sider
       v-if="!isMobile"
       v-model="collapsed"
       collapsible
       :trigger="null"
-      :width="236"
+      :width="244"
       :collapsed-width="76"
       class="ios-sider"
     >
       <!-- Logo 区域 -->
-      <div class="sider-brand" :class="{ 'is-collapsed': collapsed }">
+      <div class="sider-brand" :class="{ 'is-collapsed': collapsed }" @click="handleMenuClick({ key: '/user/dashboard' })">
         <div class="brand-icon-wrap">
           <img :src="require('@/assets/brand-logo.png')" class="brand-img" alt="logo" />
         </div>
-        <span v-if="!collapsed" class="brand-name">{{ siteName }}</span>
+        <div v-if="!collapsed" class="brand-text-col">
+          <span class="brand-name">{{ siteName }}</span>
+          <span class="brand-sub">Model Gateway</span>
+        </div>
+      </div>
+
+      <!-- ⌘K 快速跳转触发器 -->
+      <div v-if="!collapsed" class="sider-search-wrap">
+        <button type="button" class="sider-search-btn" @click="openQuickJump">
+          <span class="sider-search-left">
+            <a-icon type="search" />
+            <span>快速跳转...</span>
+          </span>
+          <kbd class="sider-kbd">⌘K</kbd>
+        </button>
       </div>
 
       <!-- 菜单区域 -->
@@ -119,7 +133,10 @@
       <!-- 底部用户信息 -->
       <div class="sider-footer" v-if="!collapsed">
         <div class="sider-user-card" @click="$router.push('/user/profile')">
-          <a-avatar size="small" icon="user" class="ios-avatar" />
+          <div class="sider-avatar-wrap">
+            <a-avatar size="small" icon="user" class="ios-avatar" />
+            <span class="sider-online-dot"></span>
+          </div>
           <div class="sider-user-meta">
             <div class="sider-username">{{ username }}</div>
             <div class="sider-user-sub">个人信息与安全</div>
@@ -129,7 +146,7 @@
       </div>
     </a-layout-sider>
 
-    <!-- 手机端：iOS 毛玻璃侧滑全功能导航抽屉（层级 850：高于底部 Dock 40，低于新手引导 900 与弹窗 1000） -->
+    <!-- 手机端：侧滑全功能导航抽屉（层级 850：高于底部 Dock 40，低于新手引导 900 与弹窗 1000） -->
     <a-drawer
       v-if="isMobile"
       placement="left"
@@ -210,7 +227,10 @@
 
       <div class="sider-footer">
         <div class="sider-user-card" @click="goProfileFromDrawer">
-          <a-avatar size="small" icon="user" class="ios-avatar" />
+          <div class="sider-avatar-wrap">
+            <a-avatar size="small" icon="user" class="ios-avatar" />
+            <span class="sider-online-dot"></span>
+          </div>
           <div class="sider-user-meta">
             <div class="sider-username">{{ username }}</div>
             <div class="sider-user-sub">个人信息与安全</div>
@@ -222,7 +242,7 @@
 
     <!-- 主内容区域 -->
     <a-layout class="main-layout" :style="{ marginLeft: mainLayoutMarginLeft }">
-      <!-- 顶部毛玻璃导航栏（3 处真毛玻璃壳层之一） -->
+      <!-- 顶部毛玻璃导航栏 -->
       <a-layout-header class="ios-header">
         <div class="header-left">
           <button
@@ -247,6 +267,17 @@
             <a-icon type="rocket" />
             <span>快速开始</span>
           </button>
+
+          <a-tooltip :title="isDark ? '切换浅色模式' : '切换暗色模式'">
+            <button
+              class="header-icon-btn"
+              type="button"
+              :aria-label="isDark ? '切换浅色模式' : '切换暗色模式'"
+              @click="toggleTheme"
+            >
+              <a-icon :type="isDark ? 'bulb' : 'eye'" />
+            </button>
+          </a-tooltip>
 
           <a-badge :count="announcementCount" :offset="[-2, 5]">
             <a-tooltip title="平台公告">
@@ -287,7 +318,7 @@
         <router-view />
       </a-layout-content>
 
-      <!-- 手机端：iOS 悬浮毛玻璃 5-Tab 底部导航栏（3 处真毛玻璃壳层之一） -->
+      <!-- 手机端：悬浮毛玻璃 5-Tab 底部导航栏 -->
       <div v-if="isMobile && !isFullscreen" class="mobile-dock-wrap">
         <nav class="mobile-glass-dock" aria-label="快捷导航">
           <button
@@ -339,7 +370,50 @@
       </div>
     </a-layout>
 
-    <!-- 平台公告抽屉（响应式宽度，手机端不越界） -->
+    <!-- ⌘K 快速跳转弹窗 -->
+    <a-modal
+      v-model="quickJumpVisible"
+      :footer="null"
+      :closable="false"
+      :width="480"
+      wrapClassName="quick-jump-modal"
+      @cancel="quickJumpVisible = false"
+    >
+      <div class="quick-jump-search-bar">
+        <a-icon type="search" class="qj-search-icon" />
+        <input
+          ref="quickJumpInput"
+          v-model="quickJumpQuery"
+          type="text"
+          class="qj-input"
+          placeholder="搜索页面名称或功能，回车跳转..."
+          @keydown.down.prevent="moveQuickJump(1)"
+          @keydown.up.prevent="moveQuickJump(-1)"
+          @keydown.enter.prevent="confirmQuickJump"
+        />
+        <span class="qj-esc-kbd">ESC</span>
+      </div>
+      <div class="quick-jump-list">
+        <button
+          v-for="(item, idx) in filteredQuickRoutes"
+          :key="item.path"
+          type="button"
+          class="quick-jump-item"
+          :class="{ 'is-active': idx === quickJumpIndex }"
+          @mouseenter="quickJumpIndex = idx"
+          @click="navigateQuickJump(item)"
+        >
+          <span class="qj-item-left">
+            <a-icon :type="item.icon" class="qj-item-icon" />
+            <span class="qj-item-title">{{ item.title }}</span>
+          </span>
+          <span class="qj-item-group">{{ item.group }}</span>
+        </button>
+        <div v-if="!filteredQuickRoutes.length" class="quick-jump-empty">未找到匹配的页面</div>
+      </div>
+    </a-modal>
+
+    <!-- 平台公告抽屉 -->
     <a-drawer
       title="平台公告"
       placement="right"
@@ -394,12 +468,15 @@ export default {
       siteConfig: {},
       announcementDrawerVisible: false,
       announcementLoading: false,
-      announcements: []
+      announcements: [],
+      isDark: false,
+      quickJumpVisible: false,
+      quickJumpQuery: '',
+      quickJumpIndex: 0
     }
   },
   computed: {
     selectedKeys() {
-      // 手机端对话路由映射至统一「AI 对话」菜单高亮
       if (this.$route.path === '/user/m-chat') {
         return ['/user/chat']
       }
@@ -429,7 +506,31 @@ export default {
     },
     mainLayoutMarginLeft() {
       if (this.isMobile) return '0'
-      return this.collapsed ? '76px' : '236px'
+      return this.collapsed ? '76px' : '244px'
+    },
+    quickRoutes() {
+      return [
+        { path: '/user/dashboard', title: '仪表盘', group: '工作空间', icon: 'dashboard', keywords: 'dashboard overview 概览 首页' },
+        { path: '/user/chat', title: 'AI 对话', group: '工作空间', icon: 'message', keywords: 'chat 对话 聊天' },
+        { path: '/user/media-workbench', title: '媒体工作台', group: '工作空间', icon: 'picture', keywords: 'media image 生图 媒体' },
+        { path: '/user/api-keys', title: 'API 密钥', group: '开发与账务', icon: 'key', keywords: 'api key token 密钥' },
+        { path: '/user/models', title: '模型列表', group: '开发与账务', icon: 'appstore', keywords: 'models 模型 广场 价格' },
+        { path: '/user/balance', title: '账单与用量', group: '开发与账务', icon: 'bar-chart', keywords: 'balance log usage 账单 消费 用量' },
+        { path: '/user/recharge', title: this.showRechargeMenu ? '充值与资产' : '资产来源', group: '开发与账务', icon: 'wallet', keywords: 'recharge 充值 兑换 资产' },
+        { path: '/user/quickstart', title: '快速开始', group: '接入指南', icon: 'rocket', keywords: 'quickstart docs 接入 文档' },
+        { path: '/user/ranking', title: '使用排行', group: '社区与推广', icon: 'trophy', keywords: 'ranking 排行 榜单' },
+        { path: '/user/promotion', title: '推广链接', group: '社区与推广', icon: 'share-alt', keywords: 'promotion 邀请 推广' },
+        { path: '/user/profile', title: '个人信息与安全', group: '账号', icon: 'user', keywords: 'profile 密码 个人 信息' }
+      ]
+    },
+    filteredQuickRoutes() {
+      const q = (this.quickJumpQuery || '').trim().toLowerCase()
+      if (!q) return this.quickRoutes
+      return this.quickRoutes.filter(item =>
+        item.title.toLowerCase().includes(q) ||
+        item.group.toLowerCase().includes(q) ||
+        item.keywords.toLowerCase().includes(q)
+      )
     }
   },
   watch: {
@@ -437,18 +538,68 @@ export default {
       if (this.isMobile) {
         this.mobileDrawerVisible = false
       }
+    },
+    quickJumpQuery() {
+      this.quickJumpIndex = 0
     }
   },
   mounted() {
+    this.isDark = document.documentElement.getAttribute('data-theme') === 'dark'
     this.syncViewport()
     window.addEventListener('resize', this.syncViewport)
+    window.addEventListener('keydown', this.handleGlobalKeydown)
     this.fetchSiteConfig()
     this.fetchAnnouncements()
   },
   beforeDestroy() {
     window.removeEventListener('resize', this.syncViewport)
+    window.removeEventListener('keydown', this.handleGlobalKeydown)
   },
   methods: {
+    toggleTheme() {
+      this.isDark = !this.isDark
+      if (this.isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark')
+      } else {
+        document.documentElement.removeAttribute('data-theme')
+      }
+      try {
+        localStorage.setItem('xiaole_theme', this.isDark ? 'dark' : 'light')
+      } catch (e) {
+        // ignore storage errors
+      }
+    },
+    handleGlobalKeydown(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        this.openQuickJump()
+      }
+    },
+    openQuickJump() {
+      this.quickJumpQuery = ''
+      this.quickJumpIndex = 0
+      this.quickJumpVisible = true
+      this.$nextTick(() => {
+        if (this.$refs.quickJumpInput) {
+          this.$refs.quickJumpInput.focus()
+        }
+      })
+    },
+    moveQuickJump(delta) {
+      const len = this.filteredQuickRoutes.length
+      if (!len) return
+      this.quickJumpIndex = (this.quickJumpIndex + delta + len) % len
+    },
+    confirmQuickJump() {
+      const target = this.filteredQuickRoutes[this.quickJumpIndex]
+      if (target) {
+        this.navigateQuickJump(target)
+      }
+    },
+    navigateQuickJump(item) {
+      this.quickJumpVisible = false
+      this.handleMenuClick({ key: item.path })
+    },
     syncViewport() {
       const mobile = window.innerWidth <= 768
       this.isMobile = mobile
@@ -473,7 +624,6 @@ export default {
       }
     },
     handleCollapseSidebar() {
-      // 手机端在离开菜单引导步骤或跳过/完成引导时自动收起导航抽屉，避免残留遮挡页面目标
       if (this.isMobile) {
         this.mobileDrawerVisible = false
       }
@@ -514,7 +664,6 @@ export default {
       if (this.isMobile) {
         this.mobileDrawerVisible = false
       }
-      // 统一「AI 对话」入口：手机端自动跳转手机专用对话页，桌面端进入完整对话页
       const targetPath = (key === '/user/chat' && this.isMobile) ? '/user/m-chat' : key
       if (this.$route.path !== targetPath) {
         this.$router.push(targetPath)
@@ -553,7 +702,7 @@ export default {
 }
 
 /* =============================================
-   桌面端：iOS 浅色毛玻璃侧栏（3 处真毛玻璃壳层之一）
+   桌面端：光学瓷白毛玻璃侧栏
    ============================================= */
 .ios-sider {
   height: 100vh;
@@ -564,11 +713,11 @@ export default {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.72)) !important;
-  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  border-right: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
-  box-shadow: var(--ios-specular-top, inset 0 1px 0 rgba(255, 255, 255, 0.95));
+  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.80)) !important;
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
+  backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
+  border-right: 1px solid var(--ios-hairline, rgba(15, 23, 42, 0.075));
+  box-shadow: var(--ios-specular-top);
   contain: layout style;
   transition: width 0.2s ease;
 }
@@ -583,13 +732,14 @@ export default {
 
 .sider-brand,
 .drawer-brand-bar {
-  height: 58px;
+  height: 60px;
   padding: 0 16px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   flex-shrink: 0;
-  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.08));
+  border-bottom: 1px solid var(--ios-hairline, rgba(15, 23, 42, 0.075));
+  cursor: pointer;
 
   &.is-collapsed {
     justify-content: center;
@@ -599,6 +749,7 @@ export default {
 
 .drawer-brand-bar {
   justify-content: space-between;
+  cursor: default;
 }
 
 .drawer-brand-left {
@@ -613,8 +764,8 @@ export default {
   height: 32px;
   border: 0;
   border-radius: 10px;
-  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.1));
-  color: var(--ios-label-secondary, #48484a);
+  background: var(--ios-recessed-bg);
+  color: var(--ios-label-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -622,15 +773,15 @@ export default {
 }
 
 .brand-icon-wrap {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(180deg, #2b92ff 0%, #007aff 100%);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1682F0 0%, #0071E3 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px -3px rgba(0, 122, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 12px -4px rgba(0, 113, 227, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.30);
 }
 
 .brand-img {
@@ -639,31 +790,88 @@ export default {
   object-fit: contain;
 }
 
+.brand-text-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
 .brand-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ios-label-primary, #1c1c1e);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ios-label-primary);
   letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 菜单滚动区 */
+.brand-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ios-label-quaternary);
+  font-family: var(--ios-font-mono);
+  margin-top: 2px;
+}
+
+/* ⌘K 快速跳转按钮 */
+.sider-search-wrap {
+  padding: 12px 12px 4px;
+  flex-shrink: 0;
+}
+
+.sider-search-btn {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ios-hairline);
+  background: var(--ios-recessed-bg);
+  color: var(--ios-label-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    background: var(--ios-grouped-bg);
+    border-color: var(--ios-hairline-strong);
+    color: var(--ios-label-primary);
+  }
+}
+
+.sider-search-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sider-kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--ios-hairline);
+  background: var(--ios-grouped-bg);
+  color: var(--ios-label-tertiary);
+  font-family: var(--ios-font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+/* 菜单滚动区（隐藏原生滚动条） */
 .sider-menu-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 8px 8px 14px;
+  padding: 6px 10px 14px;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 
   &::-webkit-scrollbar {
-    width: 4px;
-  }
-  &::-webkit-scrollbar-thumb {
-    background: rgba(60, 60, 67, 0.16);
-    border-radius: 4px;
+    display: none;
   }
 }
 
@@ -672,25 +880,28 @@ export default {
   border-right: none !important;
 
   .ant-menu-item-group-title {
-    padding: 12px 12px 6px;
+    padding: 14px 12px 5px;
     font-size: 11px;
     font-weight: 600;
-    color: var(--ios-label-quaternary, #8e8e93);
+    color: var(--ios-label-quaternary);
+    letter-spacing: 0.02em;
     line-height: 1.3;
   }
 
   .ant-menu-item {
+    position: relative;
     height: 38px;
     line-height: 38px;
     margin: 2px 0 !important;
     padding: 0 12px !important;
     border-radius: 10px;
-    color: var(--ios-label-secondary, #48484a);
+    border: 1px solid transparent;
+    color: var(--ios-label-secondary);
     font-size: 13.5px;
     font-weight: 500;
     display: flex;
     align-items: center;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 
     &::after {
       display: none !important;
@@ -698,23 +909,41 @@ export default {
 
     .anticon {
       font-size: 15px;
-      color: var(--ios-label-tertiary, #6e6e73);
+      color: var(--ios-label-tertiary);
       margin-right: 10px;
       transition: color 0.15s ease;
     }
 
     &:hover {
-      background: var(--ios-hover-bg, rgba(118, 118, 128, 0.07)) !important;
-      color: var(--ios-label-primary, #1c1c1e);
-    }
-
-    &.ant-menu-item-selected {
-      background: var(--ios-active-row, rgba(0, 122, 255, 0.11)) !important;
-      color: var(--ios-blue, #007aff) !important;
-      font-weight: 600;
+      background: var(--ios-hover-bg) !important;
+      color: var(--ios-label-primary);
 
       .anticon {
-        color: var(--ios-blue, #007aff);
+        color: var(--ios-label-primary);
+      }
+    }
+
+    /* 悬浮白瓷选中胶囊 + 3px 左侧科技蓝指示条 */
+    &.ant-menu-item-selected {
+      background: var(--ios-grouped-bg) !important;
+      border-color: var(--ios-hairline);
+      box-shadow: var(--ios-shadow-thumb);
+      color: var(--ios-blue) !important;
+      font-weight: 600;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 3px;
+        top: 9px;
+        bottom: 9px;
+        width: 3px;
+        border-radius: 3px;
+        background: var(--ios-blue);
+      }
+
+      .anticon {
+        color: var(--ios-blue);
       }
     }
   }
@@ -734,30 +963,50 @@ export default {
   }
 }
 
-/* 底部账号卡片 */
+/* 底部精致白瓷账号卡 */
 .sider-footer {
   flex-shrink: 0;
   padding: 10px 12px 14px;
-  border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.08));
+  border-top: 1px solid var(--ios-hairline);
 }
 
 .sider-user-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   border-radius: 12px;
-  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+  background: var(--ios-grouped-bg);
+  border: 1px solid var(--ios-hairline);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    background: rgba(118, 118, 128, 0.14);
+    border-color: var(--ios-hairline-strong);
+    box-shadow: var(--ios-shadow-thumb);
   }
 }
 
+.sider-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.sider-online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ios-green-dot);
+  border: 1.5px solid var(--ios-grouped-bg);
+}
+
 .ios-avatar {
-  background: linear-gradient(180deg, #5ac8fa 0%, #007aff 100%) !important;
+  background: linear-gradient(180deg, #38BDF8 0%, #0071E3 100%) !important;
   flex-shrink: 0;
 }
 
@@ -769,7 +1018,7 @@ export default {
 .sider-username {
   font-size: 13px;
   font-weight: 600;
-  color: var(--ios-label-primary, #1c1c1e);
+  color: var(--ios-label-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -778,17 +1027,17 @@ export default {
 
 .sider-user-sub {
   font-size: 11px;
-  color: var(--ios-label-tertiary, #6e6e73);
+  color: var(--ios-label-tertiary);
   line-height: 1.3;
 }
 
 .sider-arrow {
   font-size: 11px;
-  color: var(--ios-label-quaternary, #8e8e93);
+  color: var(--ios-label-quaternary);
 }
 
 /* =============================================
-   主区域 + 毛玻璃顶栏（3 处真毛玻璃壳层之一）
+   主区域 + 毛玻璃顶栏（严格锁定单行防挤压）
    ============================================= */
 .main-layout {
   display: flex;
@@ -799,17 +1048,17 @@ export default {
 }
 
 .ios-header {
-  height: 58px;
+  height: 60px;
   line-height: normal;
-  padding: 0 22px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.72)) !important;
-  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
+  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.80)) !important;
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
+  backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
+  border-bottom: 1px solid var(--ios-hairline);
   z-index: 15;
   flex-shrink: 0;
   contain: layout style;
@@ -825,29 +1074,30 @@ export default {
 .header-trigger-btn {
   width: 34px;
   height: 34px;
-  border: 0;
+  border: 1px solid var(--ios-hairline);
   border-radius: 10px;
-  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
-  color: var(--ios-label-primary, #1c1c1e);
+  background: var(--ios-grouped-bg);
+  color: var(--ios-label-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
-    color: var(--ios-blue, #007aff);
+    border-color: rgba(0, 113, 227, 0.32);
+    background: var(--ios-blue-tint);
+    color: var(--ios-blue);
   }
 }
 
 .header-page-title {
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   letter-spacing: -0.02em;
-  color: var(--ios-label-primary, #1c1c1e);
+  color: var(--ios-label-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -856,18 +1106,19 @@ export default {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .header-quickstart-btn {
   appearance: none;
-  border: 0.5px solid rgba(0, 122, 255, 0.22);
+  border: 1px solid rgba(0, 113, 227, 0.24);
   height: 34px;
   padding: 0 13px;
   border-radius: 999px;
-  background: var(--ios-blue-tint, rgba(0, 122, 255, 0.10));
-  color: var(--ios-blue, #007aff);
+  background: var(--ios-blue-tint);
+  color: var(--ios-blue);
   font-size: 13px;
   font-weight: 600;
   display: inline-flex;
@@ -876,38 +1127,41 @@ export default {
   gap: 6px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 
   &:hover {
-    background: rgba(0, 122, 255, 0.16);
-    border-color: rgba(0, 122, 255, 0.34);
+    background: rgba(0, 113, 227, 0.15);
+    border-color: rgba(0, 113, 227, 0.36);
   }
 
   &.active {
-    background: var(--ios-blue, #007aff);
-    border-color: var(--ios-blue, #007aff);
+    background: var(--ios-blue);
+    border-color: var(--ios-blue);
     color: #ffffff;
-    box-shadow: 0 4px 12px -4px rgba(0, 122, 255, 0.45);
+    box-shadow: 0 4px 12px -4px rgba(0, 113, 227, 0.45);
   }
 }
 
 .header-icon-btn {
   width: 34px;
   height: 34px;
-  border: 0;
+  border: 1px solid var(--ios-hairline);
   border-radius: 10px;
-  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
-  color: var(--ios-label-primary, #1c1c1e);
+  background: var(--ios-grouped-bg);
+  color: var(--ios-label-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 15px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
-    color: var(--ios-blue, #007aff);
+    border-color: rgba(0, 113, 227, 0.32);
+    background: var(--ios-blue-tint);
+    color: var(--ios-blue);
   }
 }
 
@@ -917,16 +1171,19 @@ export default {
   align-items: center;
   gap: 8px;
   height: 34px;
-  padding: 0 10px 0 5px;
+  padding: 0 12px 0 5px;
   border-radius: 999px;
-  background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
-  color: var(--ios-label-primary, #1c1c1e);
+  background: var(--ios-grouped-bg);
+  border: 1px solid var(--ios-hairline);
+  color: var(--ios-label-primary);
   font-size: 13px;
   font-weight: 500;
-  transition: background-color 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 
   &:hover {
-    background: rgba(118, 118, 128, 0.15);
+    border-color: var(--ios-hairline-strong);
   }
 }
 
@@ -935,7 +1192,7 @@ export default {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 20px 24px 32px;
+  padding: 20px 24px 36px;
   background: transparent;
   -webkit-overflow-scrolling: touch;
 
@@ -950,7 +1207,7 @@ export default {
 }
 
 /* =============================================
-   手机端：悬浮毛玻璃 5-Tab 底部导航栏（3 处真毛玻璃壳层之一）
+   手机端：悬浮毛玻璃 5-Tab 底部导航栏
    ============================================= */
 .mobile-dock-wrap {
   position: fixed;
@@ -966,12 +1223,12 @@ export default {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 5px;
-  border-radius: 26px;
-  background: var(--ios-glass-chrome, rgba(255, 255, 255, 0.76));
-  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.9));
-  box-shadow: var(--ios-shadow-dock, 0 14px 36px -10px rgba(15, 23, 42, 0.18)), var(--ios-specular-top);
+  border-radius: 24px;
+  background: var(--ios-glass-chrome);
+  -webkit-backdrop-filter: var(--ios-glass-blur);
+  backdrop-filter: var(--ios-glass-blur);
+  border: 1px solid var(--ios-hairline);
+  box-shadow: var(--ios-shadow-dock), var(--ios-specular-top);
   contain: layout style;
 }
 
@@ -979,9 +1236,9 @@ export default {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--ios-label-tertiary, #6e6e73);
+  color: var(--ios-label-tertiary);
   padding: 6px 4px;
-  border-radius: 20px;
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -997,8 +1254,8 @@ export default {
   }
 
   &.active {
-    background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
-    color: var(--ios-blue, #007aff);
+    background: var(--ios-blue-tint);
+    color: var(--ios-blue);
     font-weight: 600;
   }
 }
@@ -1012,9 +1269,9 @@ export default {
 
 .announcement-item {
   padding: 15px 16px;
-  border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.1));
+  border: 1px solid var(--ios-hairline);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--ios-grouped-bg);
 }
 
 .announcement-head {
@@ -1028,13 +1285,13 @@ export default {
 .announcement-title {
   font-size: 14.5px;
   font-weight: 600;
-  color: var(--ios-label-primary, #1c1c1e);
+  color: var(--ios-label-primary);
   line-height: 1.4;
 }
 
 .announcement-content {
   white-space: pre-wrap;
-  color: var(--ios-label-secondary, #48484a);
+  color: var(--ios-label-secondary);
   line-height: 1.65;
   font-size: 13px;
   word-break: break-word;
@@ -1045,7 +1302,7 @@ export default {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 10px;
-  color: var(--ios-blue, #007aff);
+  color: var(--ios-blue);
   font-size: 13px;
   font-weight: 600;
 }
@@ -1057,7 +1314,7 @@ export default {
   }
 
   .header-right {
-    gap: 8px;
+    gap: 6px;
   }
 
   .header-quickstart-btn {
@@ -1076,6 +1333,7 @@ export default {
     width: 34px;
     justify-content: center;
     background: transparent;
+    border-color: transparent;
   }
 
   .user-content {
@@ -1094,8 +1352,8 @@ export default {
 
 <style lang="less">
 .ios-mobile-nav-drawer .ant-drawer-content {
-  background: var(--ios-glass-chrome-strong, rgba(255, 255, 255, 0.86));
-  -webkit-backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
-  backdrop-filter: var(--ios-glass-blur, blur(14px) saturate(160%));
+  background: var(--ios-glass-chrome-strong, rgba(255, 255, 255, 0.94));
+  -webkit-backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
+  backdrop-filter: var(--ios-glass-blur, blur(18px) saturate(180%));
 }
 </style>

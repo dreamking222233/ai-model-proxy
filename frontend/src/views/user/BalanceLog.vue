@@ -1,69 +1,80 @@
 <template>
   <div class="billing-usage-page">
     
-    <!-- Wallet Dashboard Header -->
+    <!-- Wallet Dashboard Header (3-Zone Zero-Squeeze Layout) -->
     <div class="wallet-header">
-      <!-- Main Balance Card -->
-      <div class="wallet-main-card">
+      <!-- Zone 1: Signature Carbon-Sapphire Balance Card -->
+      <div class="tech-carbon-card wallet-main-card">
         <div class="wallet-content">
-          <div class="wallet-info">
-            <div class="wallet-label">活跃账户余额</div>
-            <div class="wallet-balance">
-              <span class="currency">$</span>
-              <span class="amount">{{ formatBalance(userInfo.balance) }}</span>
+          <div class="wallet-top-bar">
+            <span class="wallet-label">活跃账户余额</span>
+            <span class="wallet-live-pill">实时毫秒级扣费</span>
+          </div>
+          <div class="wallet-balance">
+            <span class="currency">$</span>
+            <span class="amount">{{ formatBalance(userInfo.balance) }}</span>
+          </div>
+          <div class="wallet-bottom-bar">
+            <span class="wallet-sub-note">美元余额按实际 Token 结算</span>
+            <div class="wallet-actions" v-if="onlineRechargeEnabled">
+              <a-button type="primary" class="topup-btn" @click="$router.push('/user/recharge')">
+                <a-icon type="plus-circle" /> 立即充值
+              </a-button>
             </div>
           </div>
-          <div class="wallet-actions" v-if="onlineRechargeEnabled">
-            <a-button type="primary" class="topup-btn" @click="$router.push('/user/recharge')">
-              <a-icon type="plus-circle" /> 立即充值
-            </a-button>
-          </div>
         </div>
       </div>
 
-      <!-- Stats Grid -->
-      <div class="stats-grid">
-        <div class="stat-mini-card">
-          <div class="stat-icon req"><a-icon type="api" /></div>
-          <div class="stat-body">
+      <!-- Zone 2: Clean 2x2 Typographic Stats Matrix -->
+      <div class="stats-matrix-card">
+        <div class="stats-matrix-head">
+          <span class="matrix-title">统计摘要</span>
+          <span class="matrix-scope-pill">近 30 日口径</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-mini-card">
+            <div class="stat-l">周期请求数</div>
             <div class="stat-v">{{ formatNumber(summary.total_requests) }}</div>
-            <div class="stat-l">累计请求</div>
           </div>
-        </div>
-        <div class="stat-mini-card">
-          <div class="stat-icon cost"><a-icon type="dollar" /></div>
-          <div class="stat-body">
+          <div class="stat-mini-card">
+            <div class="stat-l">周期消费额</div>
             <div class="stat-v">${{ summary.total_cost.toFixed(4) }}</div>
-            <div class="stat-l">本期消费</div>
           </div>
-        </div>
-        <div class="stat-mini-card">
-          <div class="stat-icon rate"><a-icon type="dashboard" /></div>
-          <div class="stat-body">
-            <div class="stat-v">{{ successRate }}%</div>
-            <div class="stat-l">成功率</div>
+          <div class="stat-mini-card">
+            <div class="stat-l">调用成功率</div>
+            <div class="stat-v is-green">{{ successRate }}%</div>
           </div>
-        </div>
-        <div class="stat-mini-card">
-          <div class="stat-icon tok"><a-icon type="fire" /></div>
-          <div class="stat-body">
-            <div class="stat-v">{{ formatNumber(userInfo.total_tokens || summary.total_tokens) }}</div>
+          <div class="stat-mini-card">
             <div class="stat-l">累计 Token</div>
+            <div class="stat-v">{{ formatNumber(userInfo.total_tokens || summary.total_tokens) }}</div>
           </div>
         </div>
       </div>
 
-      <!-- Image Credit Card -->
+      <!-- Zone 3: Image Credit Card (Zero-Squeeze Single-Line Pills) -->
       <div class="image-credit-card">
         <div class="card-content">
           <div class="card-header">
-            <a-icon type="info-circle" class="info-icon" />
-            <span class="card-title">图片积分说明</span>
+            <span class="card-title">图片积分账户</span>
+            <span class="credit-badge">独立计费</span>
           </div>
-          <p class="card-desc">生图模型采用图片积分独立计费，不消耗余额。gpt-image-2 按 1K 0.5、2K 1、4K 2 积分/张计费。</p>
-          <div class="image-credit-footer">
-            <span class="label">当前余额</span>
+          <div class="image-credit-balance-row">
+            <span class="label">当前可用积分</span>
             <span class="value">{{ formatNumber(userInfo.image_credit_balance || 0) }}</span>
+          </div>
+          <div class="credit-tiers-row">
+            <div class="credit-tier">
+              <span class="tier-res">1K 标准</span>
+              <span class="tier-val">0.5 积分</span>
+            </div>
+            <div class="credit-tier">
+              <span class="tier-res">2K 高清</span>
+              <span class="tier-val">1.0 积分</span>
+            </div>
+            <div class="credit-tier">
+              <span class="tier-res">4K 超清</span>
+              <span class="tier-val">2.0 积分</span>
+            </div>
           </div>
         </div>
       </div>
@@ -313,6 +324,7 @@
             <div v-else class="token-viz">
               <div class="viz-bar">
                 <div class="v-part input" :style="{ width: getTokenPercent(getBillableInputTokens(record), record.total_tokens) }"></div>
+                <div v-if="getBillableCacheReadTokens(record) > 0" class="v-part cache" :style="{ width: getTokenPercent(getBillableCacheReadTokens(record), record.total_tokens) }"></div>
                 <div class="v-part output" :style="{ width: getTokenPercent(record.output_tokens, record.total_tokens) }"></div>
               </div>
               <div class="viz-row">
@@ -1572,190 +1584,315 @@ export default {
   margin: 0 auto;
   background: transparent;
 
-  /* ===== Wallet Header Section (12-col Responsive Grid) ===== */
+  /* ===== Wallet Header Section (3-Zone Zero-Squeeze Grid) ===== */
   .wallet-header {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: minmax(270px, 3.5fr) minmax(340px, 4.9fr) minmax(275px, 3.6fr);
     gap: 14px;
     align-items: stretch;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
 
-  .wallet-main-card,
+  .stats-matrix-card,
   .image-credit-card,
   .package-card {
-    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
-    border-radius: 18px;
+    background: var(--ios-card-bg);
+    border-radius: var(--ios-radius-card);
     padding: 18px 20px;
     position: relative;
     overflow: hidden;
     box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
-    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border: 1px solid var(--ios-glass-rim);
     min-width: 0;
-    transition: background-color 0.16s ease, box-shadow 0.16s ease;
-
-    &:hover {
-      background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
-      box-shadow: var(--card-hover-shadow), var(--ios-specular-top);
-    }
   }
 
+  /* Zone 1: Carbon-Sapphire Balance Card */
   .wallet-main-card {
-    grid-column: span 4;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
+    min-width: 0;
   }
 
   .wallet-content {
+    height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
+    justify-content: space-between;
     gap: 14px;
     min-width: 0;
   }
 
-  .wallet-info {
-    width: 100%;
-    min-width: 0;
+  .wallet-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 
     .wallet-label {
       font-size: 12.5px;
-      color: var(--ios-label-tertiary, #6e6e73);
+      color: rgba(203, 213, 225, 0.85);
       font-weight: 500;
-      margin-bottom: 4px;
+      white-space: nowrap;
     }
 
-    .wallet-balance {
-      display: flex;
-      align-items: baseline;
-      gap: 4px;
-      flex-wrap: wrap;
+    .wallet-live-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(226, 232, 240, 0.90);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
 
-      .currency {
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--ios-blue, #007aff);
-      }
+  .wallet-balance {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 4px 0;
 
-      .amount {
-        font-size: 32px;
-        font-weight: 700;
-        color: var(--ios-label-primary, #1c1c1e);
-        letter-spacing: -0.03em;
-        line-height: 1.15;
-        font-variant-numeric: tabular-nums;
-        word-break: break-all;
-      }
+    .currency {
+      font-size: 19px;
+      font-weight: 600;
+      color: #60A5FA;
+    }
+
+    .amount {
+      font-size: 32px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-family: var(--ios-font-mono);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+  }
+
+  .wallet-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+
+    .wallet-sub-note {
+      font-size: 11.5px;
+      color: rgba(148, 163, 184, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
   .topup-btn {
-    height: 36px;
-    padding: 0 18px;
-    border-radius: 10px;
-    font-size: 13.5px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 12.5px;
     font-weight: 600;
-    background: var(--ios-blue, #007aff);
-    border-color: var(--ios-blue, #007aff);
+    background: #0071E3;
+    border-color: #0071E3;
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px -4px rgba(0, 122, 255, 0.42);
+    white-space: nowrap;
+    box-shadow: 0 4px 12px -4px rgba(0, 113, 227, 0.55);
 
     &:hover {
-      background: var(--ios-blue-hover, #0066d6);
-      border-color: var(--ios-blue-hover, #0066d6);
+      background: #1682F0;
+      border-color: #1682F0;
+    }
+  }
+
+  /* Zone 2: Clean 2x2 Typographic Stats Matrix */
+  .stats-matrix-card {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stats-matrix-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--ios-hairline);
+
+    .matrix-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ios-label-primary);
+      white-space: nowrap;
+    }
+
+    .matrix-scope-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ios-recessed-bg);
+      color: var(--ios-label-tertiary);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   }
 
   .stats-grid {
-    grid-column: span 4;
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
     min-width: 0;
   }
 
   .stat-mini-card {
-    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
-    border-radius: 16px;
-    padding: 13px 14px;
+    padding: 13px 18px;
     display: flex;
-    align-items: center;
-    gap: 10px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
     min-width: 0;
-    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
-    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
+    border-right: 1px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
 
-    .stat-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+    &:nth-child(2n) {
+      border-right: none;
+    }
+
+    &:nth-last-child(-n+2) {
+      border-bottom: none;
+    }
+
+    .stat-l {
+      font-size: 11.5px;
+      color: var(--ios-label-tertiary);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .stat-v {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ios-label-primary);
+      font-family: var(--ios-font-mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+
+      &.is-green {
+        color: var(--ios-green);
+      }
+    }
+  }
+
+  /* Zone 3: Image Credit Card */
+  .image-credit-card {
+    display: flex;
+    flex-direction: column;
+
+    .card-content {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card-header {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 15px;
-      flex-shrink: 0;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 0;
 
-      &.req {
-        background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
-        color: var(--ios-blue, #007aff);
+      .card-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ios-label-primary);
+        white-space: nowrap;
       }
 
-      &.cost {
-        background: var(--ios-red-tint, rgba(255, 59, 48, 0.11));
-        color: var(--ios-red, #d70015);
-      }
-
-      &.rate {
-        background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
-        color: var(--ios-green, #248a3d);
-      }
-
-      &.tok {
-        background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
-        color: var(--ios-orange, #c96a00);
+      .credit-badge {
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: var(--ios-blue-tint);
+        color: var(--ios-blue);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
     }
 
-    .stat-body {
-      min-width: 0;
-      flex: 1;
+    .image-credit-balance-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 0;
 
-      .stat-v {
-        font-size: 16px;
+      .label {
+        font-size: 12.5px;
+        color: var(--ios-label-tertiary);
+        font-weight: 500;
+        white-space: nowrap;
+      }
+
+      .value {
+        font-size: 26px;
         font-weight: 700;
-        color: var(--ios-label-primary, #1c1c1e);
-        line-height: 1.25;
+        color: var(--ios-blue);
+        font-family: var(--ios-font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    .credit-tiers-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .credit-tier {
+      padding: 7px 6px;
+      border-radius: 10px;
+      background: var(--ios-recessed-bg);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+
+      .tier-res {
+        font-size: 10.5px;
+        color: var(--ios-label-tertiary);
+        white-space: nowrap;
+      }
+
+      .tier-val {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--ios-label-primary);
+        font-family: var(--ios-font-mono);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .stat-l {
-        font-size: 11.5px;
-        color: var(--ios-label-tertiary, #6e6e73);
-        font-weight: 500;
       }
     }
   }
 
-  /* Image Credit & Package Cards */
-  .image-credit-card {
-    grid-column: span 4;
+  .package-card {
+    grid-column: 1 / -1;
     display: flex;
     flex-direction: column;
-  }
 
-  .package-card {
-    grid-column: span 12;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .image-credit-card,
-  .package-card {
     .card-content {
       height: 100%;
       display: flex;
@@ -1769,49 +1906,15 @@ export default {
       gap: 8px;
       margin-bottom: 10px;
 
-      .info-icon {
-        color: var(--ios-blue, #007aff);
-        font-size: 16px;
-      }
-
       .package-icon {
-        color: var(--ios-orange-dot, #ff9500);
+        color: var(--ios-orange-dot);
         font-size: 17px;
       }
 
       .card-title {
         font-size: 15px;
         font-weight: 600;
-        color: var(--ios-label-primary, #1c1c1e);
-      }
-    }
-
-    .card-desc {
-      font-size: 12.5px;
-      color: var(--ios-label-tertiary, #6e6e73);
-      line-height: 1.55;
-      margin: 0 0 12px;
-      flex-grow: 1;
-    }
-
-    .image-credit-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      padding-top: 10px;
-      border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
-
-      .label {
-        font-size: 12px;
-        color: var(--ios-label-tertiary, #6e6e73);
-        font-weight: 500;
-      }
-
-      .value {
-        font-size: 20px;
-        font-weight: 700;
-        color: var(--ios-indigo, #5856d6);
-        font-variant-numeric: tabular-nums;
+        color: var(--ios-label-primary);
       }
     }
   }
@@ -2056,11 +2159,15 @@ export default {
       }
 
       .input {
-        background: var(--ios-blue, #007aff);
+        background: var(--ios-blue, #0071E3);
+      }
+
+      .cache {
+        background: var(--ios-cyan-bar, #38BDF8);
       }
 
       .output {
-        background: var(--ios-green-dot, #34c759);
+        background: var(--ios-green-dot, #10B981);
       }
     }
 
@@ -3163,18 +3270,40 @@ export default {
   }
 
   /* ===== Responsive ===== */
-  @media (max-width: 1199px) {
+  @media (max-width: 1220px) {
+    .wallet-header {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .wallet-main-card {
-      grid-column: span 6;
+      grid-column: 1 / 2;
     }
 
     .image-credit-card {
-      grid-column: span 6;
+      grid-column: 2 / 3;
+      order: 2;
     }
 
-    .stats-grid {
-      grid-column: span 12;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .stats-matrix-card {
+      grid-column: 1 / -1;
+      order: 3;
+
+      .stats-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .stat-mini-card {
+        border-bottom: none;
+        border-right: 1px solid var(--ios-hairline);
+
+        &:last-child {
+          border-right: none;
+        }
+      }
+    }
+
+    .package-card {
+      order: 4;
     }
   }
 
@@ -3185,48 +3314,45 @@ export default {
     }
 
     .wallet-main-card,
-    .stats-grid,
+    .stats-matrix-card,
     .image-credit-card,
     .package-card {
-      grid-column: span 1;
+      grid-column: 1 / -1;
+      order: unset;
     }
 
     .wallet-main-card,
     .image-credit-card,
     .package-card {
       padding: 16px;
-      border-radius: 16px;
+      border-radius: 14px;
     }
 
     .wallet-main-card .wallet-balance .amount {
-      font-size: 28px;
+      font-size: 27px;
     }
 
-    .wallet-actions {
-      width: 100%;
-
-      .topup-btn {
-        width: 100%;
-      }
-    }
-
-    .stats-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .stat-mini-card {
-      padding: 12px;
-      border-radius: 14px;
-
-      .stat-icon {
-        width: 30px;
-        height: 30px;
-        font-size: 14px;
+    .stats-matrix-card {
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
-      .stat-body .stat-v {
-        font-size: 15px;
+      .stat-mini-card {
+        padding: 12px 14px;
+        border-right: 1px solid var(--ios-hairline);
+        border-bottom: 1px solid var(--ios-hairline);
+
+        &:nth-child(2n) {
+          border-right: none;
+        }
+
+        &:nth-last-child(-n+2) {
+          border-bottom: none;
+        }
+
+        .stat-v {
+          font-size: 16px;
+        }
       }
     }
 

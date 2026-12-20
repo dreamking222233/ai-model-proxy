@@ -1,19 +1,27 @@
 <template>
   <div class="dashboard-page">
-    <div class="dashboard-header">
-      <h2 class="page-title">
-        <a-icon type="dashboard" class="title-icon" />
-        系统概览
-      </h2>
+    <!-- Signature Carbon-Sapphire Admin Hero Header -->
+    <div class="tech-carbon-card dashboard-hero">
+      <div class="hero-left">
+        <div class="hero-status-row">
+          <span class="hero-live-pill">
+            <i class="live-dot"></i>
+            实时监控
+          </span>
+          <span class="hero-range-pill">统计口径：{{ currentRangeLabel }}</span>
+        </div>
+        <h2 class="page-title">系统概览</h2>
+        <p class="page-subtitle">实时聚合平台请求量、活跃用户、Token 吞吐与计费流水。</p>
+      </div>
       <div class="header-actions">
-        <a-tooltip title="自动刷新">
+        <label class="auto-refresh-pill">
+          <span>30s 自动刷新</span>
           <a-switch
             v-model="autoRefresh"
+            size="small"
             @change="toggleAutoRefresh"
-            checked-children="ON"
-            un-checked-children="OFF"
           />
-        </a-tooltip>
+        </label>
         <a-button
           type="primary"
           icon="reload"
@@ -27,42 +35,36 @@
     </div>
 
     <a-spin :spinning="loading" tip="加载中...">
-      <a-row :gutter="16" class="stat-row">
-        <a-col
+      <!-- Clean Typographic KPI Grid -->
+      <div class="kpi-grid">
+        <div
           v-for="card in statCards"
           :key="card.title"
-          :xs="24"
-          :sm="12"
-          :lg="8"
-          class="stat-col"
+          class="kpi-tile"
+          :class="card.class"
+          @click="card.onClick"
         >
-          <div class="stat-card-wrapper">
-            <a-card :class="['stat-card', card.class]" @click="card.onClick">
-              <div class="stat-card-content">
-                <div class="stat-icon">
-                  <a-icon :type="card.icon" />
-                </div>
-                <div class="stat-info">
-                  <div class="stat-title">{{ card.title }}</div>
-                  <div v-if="card.format === 'usd'" class="stat-value amount-value">
-                    {{ formatUsd(card.value) }}
-                  </div>
-                  <div v-else class="stat-value">
-                    <count-to :start-val="0" :end-val="card.value" :duration="1500" />
-                  </div>
-                  <div class="stat-desc">
-                    <span>{{ card.desc }}</span>
-                    <span v-if="card.todayIncrement !== undefined" class="stat-increment">
-                      <a-icon type="rise" />
-                      今日新增 {{ formatNumber(card.todayIncrement) }} 人
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </a-card>
+          <div class="kpi-tile-head">
+            <span class="kpi-tile-title">{{ card.title }}</span>
+            <span class="kpi-tile-icon">
+              <a-icon :type="card.icon" />
+            </span>
           </div>
-        </a-col>
-      </a-row>
+          <div v-if="card.format === 'usd'" class="kpi-tile-value amount-value">
+            {{ formatUsd(card.value) }}
+          </div>
+          <div v-else class="kpi-tile-value">
+            <count-to :start-val="0" :end-val="card.value" :duration="900" separator="," />
+          </div>
+          <div class="kpi-tile-foot">
+            <span class="kpi-tile-desc">{{ card.desc }}</span>
+            <span v-if="card.todayIncrement !== undefined" class="stat-increment">
+              <a-icon type="rise" />
+              今日 +{{ formatNumber(card.todayIncrement) }}
+            </span>
+          </div>
+        </div>
+      </div>
 
       <a-row :gutter="16" class="chart-row">
         <a-col :span="24" class="chart-col">
@@ -248,7 +250,6 @@ export default {
           title: '用户总数',
           value: this.stats.user_total || 0,
           icon: 'team',
-          gradient: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
           class: 'users-card',
           desc: '当前注册用户',
           todayIncrement: this.stats.today_new_users || 0,
@@ -258,7 +259,6 @@ export default {
           title: '今日活跃用户',
           value: this.stats.today_active_users || 0,
           icon: 'usergroup-add',
-          gradient: 'linear-gradient(135deg, #db2777 0%, #f472b6 100%)',
           class: 'active-users-card',
           desc: '今日至少使用一次',
           onClick: () => this.$router.push('/admin/logs')
@@ -267,7 +267,6 @@ export default {
           title: '模型总数',
           value: this.stats.model_total || 0,
           icon: 'appstore',
-          gradient: 'linear-gradient(135deg, #0f766e 0%, #14b8a6 100%)',
           class: 'models-card',
           desc: '当前已配置模型',
           onClick: () => this.$router.push('/admin/models')
@@ -276,7 +275,6 @@ export default {
           title: '今日请求次数',
           value: this.stats.today_requests || 0,
           icon: 'thunderbolt',
-          gradient: 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%)',
           class: 'requests-card',
           desc: '今日累计调用',
           onClick: () => this.$router.push('/admin/logs')
@@ -285,7 +283,6 @@ export default {
           title: '今日使用 Token',
           value: this.stats.today_tokens || 0,
           icon: 'code',
-          gradient: 'linear-gradient(135deg, #10b981 0%, #14b8a6 100%)',
           class: 'tokens-card',
           desc: '今日累计 Token',
           onClick: () => this.$router.push('/admin/logs')
@@ -294,7 +291,6 @@ export default {
           title: '今日使用金额',
           value: this.stats.today_cost || 0,
           icon: 'dollar',
-          gradient: 'linear-gradient(135deg, #f97316 0%, #fb7185 100%)',
           class: 'cost-card',
           desc: '今日累计 USD',
           format: 'usd',
@@ -440,10 +436,11 @@ export default {
         legend: {
           top: 0,
           left: this.isMobile ? 0 : 'center',
-          itemWidth: this.isMobile ? 12 : 25,
-          itemHeight: this.isMobile ? 8 : 14,
+          itemWidth: this.isMobile ? 12 : 18,
+          itemHeight: this.isMobile ? 8 : 10,
           textStyle: {
-            fontSize: this.isMobile ? 11 : 12
+            fontSize: this.isMobile ? 11 : 12,
+            color: '#64748B'
           },
           data: ['请求次数', '使用 Token', '消耗金额']
         },
@@ -457,10 +454,10 @@ export default {
         xAxis: {
           type: 'category',
           data: labels,
-          axisLine: { lineStyle: { color: 'rgba(60, 60, 67, 0.16)' } },
+          axisLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.22)' } },
           axisTick: { alignWithLabel: true },
           axisLabel: {
-            color: '#6e6e73',
+            color: '#64748B',
             interval: this.isMobile ? 'auto' : 0,
             rotate: this.isMobile ? 35 : (this.selectedRange === '30d' ? 35 : 0)
           }
@@ -470,12 +467,12 @@ export default {
             type: 'value',
             name: this.isMobile ? '' : '请求次数',
             position: 'left',
-            nameTextStyle: { color: '#007aff' },
+            nameTextStyle: { color: '#0071E3' },
             axisLine: { show: false },
-            splitLine: { lineStyle: { color: 'rgba(60, 60, 67, 0.08)' } },
+            splitLine: { lineStyle: { color: 'rgba(100, 116, 139, 0.12)' } },
             axisLabel: {
               show: !this.isMobile,
-              color: '#007aff',
+              color: '#0071E3',
               formatter: value => this.formatNumber(value)
             }
           },
@@ -483,12 +480,12 @@ export default {
             type: 'value',
             name: this.isMobile ? '' : 'Token',
             position: 'right',
-            nameTextStyle: { color: '#248a3d' },
+            nameTextStyle: { color: '#059669' },
             axisLine: { show: false },
             splitLine: { show: false },
             axisLabel: {
               show: !this.isMobile,
-              color: '#248a3d',
+              color: '#059669',
               formatter: value => this.formatNumber(value)
             }
           },
@@ -497,12 +494,12 @@ export default {
             name: this.isMobile ? '' : 'USD',
             position: 'right',
             offset: 104,
-            nameTextStyle: { color: '#c96a00' },
+            nameTextStyle: { color: '#D97706' },
             axisLine: { show: false },
             splitLine: { show: false },
             axisLabel: {
               show: !this.isMobile,
-              color: '#c96a00',
+              color: '#D97706',
               formatter: value => `$${Number(value || 0).toFixed(4)}`
             }
           }
@@ -512,25 +509,25 @@ export default {
             name: '请求次数',
             type: 'bar',
             yAxisIndex: 0,
-            barMaxWidth: 24,
+            barMaxWidth: 22,
             data: requests,
-            itemStyle: { color: '#007aff', borderRadius: [6, 6, 0, 0] }
+            itemStyle: { color: '#0071E3', borderRadius: [5, 5, 0, 0] }
           },
           {
             name: '使用 Token',
             type: 'bar',
             yAxisIndex: 1,
-            barMaxWidth: 24,
+            barMaxWidth: 22,
             data: tokens,
-            itemStyle: { color: '#34c759', borderRadius: [6, 6, 0, 0] }
+            itemStyle: { color: '#10B981', borderRadius: [5, 5, 0, 0] }
           },
           {
             name: '消耗金额',
             type: 'bar',
             yAxisIndex: 2,
-            barMaxWidth: 24,
+            barMaxWidth: 22,
             data: costs,
-            itemStyle: { color: '#ff9500', borderRadius: [6, 6, 0, 0] }
+            itemStyle: { color: '#F59E0B', borderRadius: [5, 5, 0, 0] }
           }
         ]
       })
@@ -542,170 +539,212 @@ export default {
 <style lang="less" scoped>
 .dashboard-page {
   padding: 0;
+  max-width: 1360px;
+  margin: 0 auto;
   background: transparent;
 
-  .dashboard-header {
+  /* ===== Carbon-Sapphire Admin Hero ===== */
+  .dashboard-hero {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px 12px;
+    gap: 14px 20px;
     margin-bottom: 16px;
-    padding: 16px 20px;
-    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
-    border-radius: 18px;
-    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
-    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    padding: 20px 24px;
+
+    .hero-left {
+      min-width: 0;
+    }
+
+    .hero-status-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hero-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #6EE7B7;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+
+      .live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10B981;
+      }
+    }
+
+    .hero-range-pill {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      color: rgba(226, 232, 240, 0.88);
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
 
     .page-title {
-      margin: 0;
+      margin: 0 0 4px;
       font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.025em;
-      color: var(--ios-label-primary, #1c1c1e);
+      color: #F8FAFC;
       line-height: 1.25;
-      display: flex;
-      align-items: center;
+    }
 
-      .title-icon {
-        margin-right: 10px;
-        color: var(--ios-blue, #007aff);
-        font-size: 22px;
-      }
+    .page-subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(203, 213, 225, 0.78);
     }
 
     .header-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 12px;
+      gap: 10px;
       align-items: center;
+      flex-shrink: 0;
+    }
+
+    .auto-refresh-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #E2E8F0;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
     }
   }
 
-  .stat-row {
+  /* ===== Clean Typographic 6-KPI Grid ===== */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-tile {
+    background: var(--ios-card-bg);
+    border: 1px solid var(--ios-glass-rim);
+    border-radius: var(--ios-radius-card);
+    padding: 18px 20px;
+    box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
+    cursor: pointer;
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+
+    &:hover {
+      border-color: rgba(0, 113, 227, 0.34);
+      box-shadow: var(--card-hover-shadow);
+      transform: translateY(-1px);
+
+      .kpi-tile-icon {
+        background: var(--ios-blue-tint);
+        color: var(--ios-blue);
+      }
+    }
+
+    &.tokens-card:hover .kpi-tile-icon {
+      background: var(--ios-green-tint);
+      color: var(--ios-green);
+    }
+
+    &.cost-card:hover .kpi-tile-icon {
+      background: var(--ios-orange-tint);
+      color: var(--ios-orange);
+    }
+  }
+
+  .kpi-tile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kpi-tile-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ios-label-tertiary);
+  }
+
+  .kpi-tile-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--ios-recessed-bg);
+    color: var(--ios-label-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .kpi-tile-value {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--ios-label-primary);
+    font-family: var(--ios-font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+
+    &.amount-value {
+      color: var(--ios-orange);
+      font-size: 23px;
+    }
+  }
+
+  .kpi-tile-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    margin-bottom: 0;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ios-label-quaternary);
 
-    .stat-col {
-      margin-bottom: 16px;
-      display: flex;
-    }
-
-    .stat-card-wrapper {
-      width: 100%;
-      display: flex;
-    }
-
-    .stat-card {
-      width: 100%;
-      min-height: 120px;
-      border-radius: 18px;
-      border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
-      background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
-      box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
-      transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-      cursor: pointer;
-
-      /deep/ .ant-card-body {
-        height: 100%;
-        padding: 18px 20px;
-        display: flex;
-        align-items: center;
-      }
-
-      &:hover {
-        background: var(--ios-grouped-bg, rgba(255, 255, 255, 0.88));
-        box-shadow: var(--card-hover-shadow), var(--ios-specular-top);
-        transform: translateY(-2px);
-      }
-
-      .stat-card-content {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        min-width: 0;
-
-        .stat-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 14px;
-          flex-shrink: 0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 22px;
-          background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
-          color: var(--ios-blue, #007aff);
-        }
-
-        .stat-info {
-          flex: 1;
-          min-width: 0;
-
-          .stat-title {
-            color: var(--ios-label-tertiary, #6e6e73);
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 4px;
-            line-height: 1.3;
-          }
-
-          .stat-value {
-            color: var(--ios-label-primary, #1c1c1e);
-            font-size: 28px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            line-height: 1.2;
-            margin-bottom: 4px;
-            font-family: var(--ios-font-sans);
-            font-variant-numeric: tabular-nums;
-            overflow-wrap: anywhere;
-
-            &.amount-value {
-              color: var(--ios-orange, #c96a00);
-              font-size: 22px;
-              font-family: var(--ios-font-mono);
-            }
-          }
-
-          .stat-desc {
-            color: var(--ios-label-quaternary, #8e8e93);
-            font-size: 12px;
-            font-weight: 400;
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 4px 8px;
-            line-height: 1.4;
-
-            .stat-increment {
-              display: inline-flex;
-              align-items: center;
-              gap: 3px;
-              padding: 1px 8px;
-              border-radius: 999px;
-              background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
-              color: var(--ios-green, #248a3d);
-              font-size: 11px;
-              font-weight: 600;
-              font-variant-numeric: tabular-nums;
-              white-space: nowrap;
-            }
-          }
-        }
-      }
-
-      &.tokens-card .stat-icon {
-        background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
-        color: var(--ios-green, #248a3d);
-      }
-
-      &.cost-card .stat-icon {
-        background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
-        color: var(--ios-orange, #c96a00);
-      }
+    .stat-increment {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--ios-green-tint);
+      color: var(--ios-green);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--ios-font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
   }
 
@@ -726,15 +765,15 @@ export default {
 
   .chart-card,
   .table-card {
-    border-radius: 18px;
-    border: 1px solid var(--ios-glass-rim, rgba(255, 255, 255, 0.90));
-    background: var(--ios-card-bg, rgba(255, 255, 255, 0.80));
+    border-radius: var(--ios-radius-card);
+    border: 1px solid var(--ios-glass-rim);
+    background: var(--ios-card-bg);
     box-shadow: var(--ios-shadow-card), var(--ios-specular-top);
     height: 100%;
     width: 100%;
 
     /deep/ .ant-card-head {
-      border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      border-bottom: 1px solid var(--ios-hairline);
       padding: 0 20px;
       min-height: 58px;
       display: flex;
@@ -778,14 +817,14 @@ export default {
   }
 
   .card-title-main {
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 600;
-    color: var(--ios-label-primary, #1c1c1e);
+    color: var(--ios-label-primary);
   }
 
   .card-title-sub {
     font-size: 12px;
-    color: var(--ios-label-tertiary, #6e6e73);
+    color: var(--ios-label-tertiary);
     font-weight: 400;
   }
 
@@ -795,32 +834,6 @@ export default {
   }
 
   .table-card {
-    /deep/ .ant-table {
-      background: transparent;
-
-      .ant-table-thead > tr > th {
-        background: rgba(242, 245, 250, 0.72);
-        color: var(--ios-label-tertiary, #6e6e73);
-        font-weight: 600;
-        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
-      }
-
-      .ant-table-tbody > tr > td {
-        border-bottom: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
-      }
-
-      .ant-table-tbody > tr:hover > td {
-        background: var(--ios-hover-bg, rgba(118, 118, 128, 0.065)) !important;
-      }
-    }
-
-    .table-number {
-      font-weight: 600;
-      color: var(--ios-label-primary, #1c1c1e);
-      font-family: var(--ios-font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-
     .metric-tag,
     .token-tag,
     .cost-tag,
@@ -836,8 +849,8 @@ export default {
     }
 
     .metric-tag-total {
-      color: var(--ios-blue, #007aff);
-      background: var(--ios-blue-tint, rgba(0, 122, 255, 0.11));
+      color: var(--ios-blue);
+      background: var(--ios-blue-tint);
     }
 
     .token-tag {
@@ -845,24 +858,24 @@ export default {
     }
 
     .token-tag-total {
-      color: var(--ios-label-primary, #1c1c1e);
-      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      color: var(--ios-label-primary);
+      background: var(--ios-recessed-bg);
     }
 
     .cost-tag {
       min-width: 108px;
-      color: var(--ios-orange, #c96a00);
-      background: var(--ios-orange-tint, rgba(255, 149, 0, 0.12));
+      color: var(--ios-orange);
+      background: var(--ios-orange-tint);
     }
 
     .user-tag-active {
-      color: var(--ios-indigo, #5856d6);
-      background: var(--ios-indigo-tint, rgba(88, 86, 214, 0.11));
+      color: var(--ios-indigo);
+      background: var(--ios-indigo-tint);
     }
 
     .user-tag-new {
-      color: var(--ios-green, #248a3d);
-      background: var(--ios-green-tint, rgba(52, 199, 89, 0.12));
+      color: var(--ios-green);
+      background: var(--ios-green-tint);
     }
   }
 
@@ -873,6 +886,10 @@ export default {
 
 @media (max-width: 1199px) {
   .dashboard-page {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .chart {
       height: 300px;
     }
@@ -881,93 +898,39 @@ export default {
 
 @media (max-width: 767px) {
   .dashboard-page {
-    padding: 0;
-
-    .dashboard-header {
+    .dashboard-hero {
+      padding: 16px;
       margin-bottom: 14px;
-      padding: 14px;
-      border-radius: 16px;
 
       .page-title {
         font-size: 20px;
-
-        .title-icon {
-          margin-right: 8px;
-          font-size: 20px;
-        }
       }
 
       .header-actions {
         width: 100%;
         justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-
-        .refresh-btn {
-          flex: 1 1 140px;
-        }
       }
     }
 
-    .stat-row {
-      margin-bottom: 2px;
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
 
-      .stat-col {
-        margin-bottom: 12px;
-      }
+    .kpi-tile {
+      padding: 14px;
 
-      .stat-card {
-        min-height: 92px;
-        border-radius: 16px;
+      .kpi-tile-value {
+        font-size: 20px;
 
-        &:hover {
-          transform: none;
-        }
-
-        /deep/ .ant-card-body {
-          padding: 14px;
-        }
-
-        .stat-card-content {
-          align-items: center;
-          flex-direction: row;
-          gap: 12px;
-        }
-
-        .stat-icon {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
-          font-size: 19px;
-        }
-
-        .stat-info {
-          .stat-title {
-            margin-bottom: 2px;
-            font-size: 12.5px;
-          }
-
-          .stat-value {
-            margin-bottom: 3px;
-            font-size: 24px;
-
-            &.amount-value {
-              font-size: 19px;
-            }
-          }
-
-          .stat-desc {
-            font-size: 11.5px;
-            gap: 4px 6px;
-          }
+        &.amount-value {
+          font-size: 17px;
         }
       }
     }
 
     .chart-card,
     .table-card {
-      border-radius: 16px;
-
       /deep/ .ant-card-head {
         min-height: auto;
         padding: 12px 14px;
@@ -1019,14 +982,6 @@ export default {
       height: 260px;
     }
 
-    .card-title-main {
-      font-size: 15px;
-    }
-
-    .card-title-sub {
-      font-size: 11.5px;
-    }
-
     .mobile-stats-list {
       display: flex;
       flex-direction: column;
@@ -1035,8 +990,8 @@ export default {
 
     .mobile-stat-row {
       padding: 12px;
-      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
-      border: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+      background: var(--ios-recessed-bg);
+      border: 1px solid var(--ios-hairline);
       border-radius: 12px;
     }
 
@@ -1059,12 +1014,12 @@ export default {
       &.full {
         grid-column: 1 / -1;
         padding-top: 8px;
-        border-top: 0.5px solid var(--ios-hairline, rgba(60, 60, 67, 0.10));
+        border-top: 1px solid var(--ios-hairline);
       }
     }
 
     .mobile-stat-label {
-      color: var(--ios-label-tertiary, #6e6e73);
+      color: var(--ios-label-tertiary);
       font-size: 12px;
     }
 
@@ -1076,46 +1031,32 @@ export default {
       overflow-wrap: anywhere;
 
       &.total {
-        color: var(--ios-blue, #007aff);
+        color: var(--ios-blue);
       }
 
       &.active-user {
-        color: var(--ios-indigo, #5856d6);
+        color: var(--ios-indigo);
       }
 
       &.new-user {
-        color: var(--ios-green, #248a3d);
+        color: var(--ios-green);
       }
 
       &.token {
-        color: var(--ios-label-primary, #1c1c1e);
+        color: var(--ios-label-primary);
       }
 
       &.cost {
-        color: var(--ios-orange, #c96a00);
+        color: var(--ios-orange);
       }
     }
 
     .mobile-empty {
       padding: 36px 12px;
-      color: var(--ios-label-tertiary, #6e6e73);
+      color: var(--ios-label-tertiary);
       text-align: center;
-      background: var(--ios-recessed-bg, rgba(118, 118, 128, 0.09));
+      background: var(--ios-recessed-bg);
       border-radius: 12px;
-    }
-  }
-}
-
-@media (max-width: 380px) {
-  .dashboard-page {
-    .stat-row .stat-card {
-      .stat-info .stat-value {
-        font-size: 22px;
-
-        &.amount-value {
-          font-size: 17px;
-        }
-      }
     }
   }
 }

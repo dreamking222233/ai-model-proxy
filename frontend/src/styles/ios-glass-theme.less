@@ -1,97 +1,178 @@
 /* =========================================================================
-   小乐AI · 统一 iOS 轻量毛玻璃设计体系（全局样式基座）
+   小乐AI · Optical Porcelain & Precision Sapphire 现代控制台设计体系
    原则：
-   1. 仅固定/粘性壳层（侧栏 / 顶栏 / 手机底栏 / 抽屉）使用轻量 backdrop-filter: blur(14px)
-   2. 滚动内容卡片、表格、列表全部 0 backdrop-filter，使用高透白瓷层 + 1px 光学高光边
-   3. 统一 iOS 系统蓝 (#007aff)、苹果原生态开关 (#34c759)、0.5px 细分割线与等宽数字
-   4. 全局兜底移动端（<= 768px）弹窗、抽屉、表格、工具栏与表单零溢出/零重叠
+   1. 冷静克制的瓷白画布（去除紫粉泛光）+ 精密科技蓝 (#0071E3) + 碳黑蓝曜石主卡
+   2. 仅固定/粘性壳层（侧栏 / 顶栏 / 手机底栏 / 抽屉）使用轻量毛玻璃 backdrop-filter
+   3. 内容区卡片 0 backdrop-filter，采用高密度瓷白层 + 1px 精密描边 + 等宽数字 (tabular-nums)
+   4. 完整支持浅色 / 深色双主题 (html[data-theme="dark"]) 与 <= 768px 移动端零挤压兜底
    ========================================================================= */
 
 :root {
-  /* 环境底色（静态柔光渐变，0 粒子 0 动画） */
+  /* 环境底色（纯净冷瓷白微蓝光晕，无紫粉杂色） */
   --ios-ambient-bg:
-    radial-gradient(ellipse 70% 55% at 10% 0%, rgba(191, 219, 254, 0.56) 0%, transparent 62%),
-    radial-gradient(ellipse 60% 50% at 92% 8%, rgba(221, 214, 254, 0.42) 0%, transparent 58%),
-    radial-gradient(ellipse 65% 55% at 70% 100%, rgba(219, 234, 254, 0.38) 0%, transparent 60%),
-    linear-gradient(180deg, #eef2f7 0%, #e9edf4 100%);
-  --ios-canvas-solid: #ebf0f6;
+    radial-gradient(960px 420px at 16% -6%, rgba(0, 113, 227, 0.075), transparent 65%),
+    radial-gradient(760px 380px at 88% 0%, rgba(14, 165, 233, 0.045), transparent 60%),
+    linear-gradient(180deg, #F4F7FB 0%, #EDF1F7 100%);
+  --ios-canvas-solid: #EEF2F7;
 
-  /* 固定壳层真毛玻璃（仅 3 处使用） */
-  --ios-glass-chrome: rgba(255, 255, 255, 0.72);
-  --ios-glass-chrome-strong: rgba(255, 255, 255, 0.86);
-  --ios-glass-blur: blur(14px) saturate(160%);
+  /* 固定壳层真毛玻璃（侧栏 / 顶栏 / 手机底栏） */
+  --ios-glass-chrome: rgba(255, 255, 255, 0.80);
+  --ios-glass-chrome-strong: rgba(255, 255, 255, 0.94);
+  --ios-glass-blur: blur(18px) saturate(180%);
 
-  /* 内容区光学毛玻璃（0 backdrop-filter，保障 60/120fps 顺滑滚动） */
-  --ios-card-bg: rgba(255, 255, 255, 0.80);
+  /* 内容区光学瓷白层（0 backdrop-filter，60/120fps 丝滑滚动） */
+  --ios-card-bg: rgba(255, 255, 255, 0.92);
   --ios-card-solid: #ffffff;
-  --ios-grouped-bg: rgba(255, 255, 255, 0.88);
-  --ios-recessed-bg: rgba(118, 118, 128, 0.09);
-  --ios-hover-bg: rgba(118, 118, 128, 0.065);
-  --ios-active-row: rgba(0, 122, 255, 0.10);
+  --ios-grouped-bg: #ffffff;
+  --ios-recessed-bg: rgba(15, 23, 42, 0.045);
+  --ios-hover-bg: rgba(15, 23, 42, 0.038);
+  --ios-active-row: rgba(0, 113, 227, 0.09);
 
   /* 细边框与光学高光 */
-  --ios-hairline: rgba(60, 60, 67, 0.10);
-  --ios-hairline-strong: rgba(60, 60, 67, 0.16);
-  --ios-glass-rim: rgba(255, 255, 255, 0.90);
-  --ios-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ios-hairline: rgba(15, 23, 42, 0.075);
+  --ios-hairline-strong: rgba(15, 23, 42, 0.14);
+  --ios-glass-rim: rgba(15, 23, 42, 0.075);
+  --ios-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
   /* 柔和层级阴影 */
-  --ios-shadow-chrome: 0 8px 28px -12px rgba(15, 23, 42, 0.12), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
-  --ios-shadow-card: 0 6px 20px -12px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.03);
-  --ios-shadow-thumb: 0 2px 6px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.06);
-  --ios-shadow-dock: 0 14px 36px -10px rgba(15, 23, 42, 0.18), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+  --ios-shadow-chrome: 0 8px 28px -12px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(15, 23, 42, 0.04);
+  --ios-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 22px -10px rgba(15, 23, 42, 0.065);
+  --ios-shadow-thumb: 0 2px 8px -2px rgba(0, 113, 227, 0.14), 0 1px 2px rgba(15, 23, 42, 0.05);
+  --ios-shadow-dock: 0 14px 36px -10px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
 
-  /* 文本色阶 */
-  --ios-label-primary: #1c1c1e;
-  --ios-label-secondary: #48484a;
-  --ios-label-tertiary: #6e6e73;
-  --ios-label-quaternary: #8e8e93;
+  /* 文本色阶（高对比冷岩灰） */
+  --ios-label-primary: #0F172A;
+  --ios-label-secondary: #334155;
+  --ios-label-tertiary: #64748B;
+  --ios-label-quaternary: #94A3B8;
 
-  /* 唯一主强调色与克制语义色 */
-  --ios-blue: #007aff;
-  --ios-blue-hover: #0066d6;
-  --ios-blue-tint: rgba(0, 122, 255, 0.11);
+  /* 唯一主强调色（Precision Sapphire）与克制语义色 */
+  --ios-blue: #0071E3;
+  --ios-blue-hover: #005BB5;
+  --ios-blue-tint: rgba(0, 113, 227, 0.09);
 
-  --ios-green: #248a3d;
-  --ios-green-dot: #34c759;
-  --ios-green-tint: rgba(52, 199, 89, 0.12);
+  --ios-cyan: #0284C7;
+  --ios-cyan-bar: #38BDF8;
+  --ios-cyan-tint: rgba(2, 132, 199, 0.10);
 
-  --ios-orange: #c96a00;
-  --ios-orange-dot: #ff9500;
-  --ios-orange-tint: rgba(255, 149, 0, 0.12);
+  --ios-green: #059669;
+  --ios-green-dot: #10B981;
+  --ios-green-tint: rgba(16, 185, 129, 0.11);
 
-  --ios-red: #d70015;
-  --ios-red-dot: #ff3b30;
-  --ios-red-tint: rgba(255, 59, 48, 0.11);
+  --ios-orange: #D97706;
+  --ios-orange-dot: #F59E0B;
+  --ios-orange-tint: rgba(245, 158, 11, 0.12);
 
-  --ios-indigo: #5856d6;
-  --ios-indigo-tint: rgba(88, 86, 214, 0.11);
+  --ios-red: #DC2626;
+  --ios-red-dot: #EF4444;
+  --ios-red-tint: rgba(239, 68, 68, 0.10);
+
+  --ios-indigo: #4F46E5;
+  --ios-indigo-tint: rgba(79, 70, 229, 0.10);
 
   /* 兼容旧页面引用的 CSS 变量（平滑映射到新体系） */
-  --primary-color: #007aff;
-  --primary-dark: #0066d6;
-  --primary-gradient: linear-gradient(180deg, #1b88ff 0%, #007aff 100%);
-  --primary-gradient-hover: linear-gradient(180deg, #0a7cff 0%, #0066d6 100%);
+  --primary-color: #0071E3;
+  --primary-dark: #005BB5;
+  --primary-gradient: linear-gradient(180deg, #1682F0 0%, #0071E3 100%);
+  --primary-gradient-hover: linear-gradient(180deg, #0071E3 0%, #005BB5 100%);
   --card-shadow: var(--ios-shadow-card);
-  --card-hover-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.14);
+  --card-hover-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 12px 28px -12px rgba(15, 23, 42, 0.11);
   --glass-bg: var(--ios-card-bg);
   --glass-border: var(--ios-glass-rim);
-  --card-radius: 18px;
-  --success-color: #34c759;
-  --warning-color: #ff9500;
-  --error-color: #ff3b30;
+  --card-radius: 16px;
+  --success-color: #10B981;
+  --warning-color: #F59E0B;
+  --error-color: #EF4444;
   --bg-color: transparent;
-  --text-primary: #1c1c1e;
-  --text-secondary: #6e6e73;
+  --text-primary: var(--ios-label-primary);
+  --text-secondary: var(--ios-label-tertiary);
 
   /* 圆角与字体 */
-  --ios-radius-card: 18px;
+  --ios-radius-card: 16px;
   --ios-radius-inner: 12px;
   --ios-radius-control: 10px;
   --ios-radius-pill: 999px;
 
-  --ios-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ios-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --ios-font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* 表格头背景 */
+  --ios-table-head-bg: rgba(248, 250, 252, 0.88);
+  --ios-input-bg: rgba(255, 255, 255, 0.92);
+  --ios-modal-bg: #ffffff;
+  --ios-modal-shell-bg: #F4F7FB;
+}
+
+/* =========================================================================
+   深色模式：曜石暗色 (Obsidian Tech Dark Mode)
+   ========================================================================= */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ios-ambient-bg:
+    radial-gradient(960px 420px at 16% -6%, rgba(41, 151, 255, 0.11), transparent 65%),
+    radial-gradient(760px 380px at 88% 0%, rgba(14, 165, 233, 0.07), transparent 60%),
+    linear-gradient(180deg, #090D14 0%, #0C121D 100%);
+  --ios-canvas-solid: #090D14;
+
+  --ios-glass-chrome: rgba(15, 21, 33, 0.82);
+  --ios-glass-chrome-strong: rgba(18, 25, 38, 0.96);
+
+  --ios-card-bg: rgba(18, 24, 36, 0.90);
+  --ios-card-solid: #121824;
+  --ios-grouped-bg: #161F2E;
+  --ios-recessed-bg: rgba(255, 255, 255, 0.055);
+  --ios-hover-bg: rgba(255, 255, 255, 0.05);
+  --ios-active-row: rgba(41, 151, 255, 0.16);
+
+  --ios-hairline: rgba(255, 255, 255, 0.085);
+  --ios-hairline-strong: rgba(255, 255, 255, 0.16);
+  --ios-glass-rim: rgba(255, 255, 255, 0.085);
+  --ios-specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --ios-shadow-chrome: 0 10px 32px -12px rgba(0, 0, 0, 0.55);
+  --ios-shadow-card: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+  --ios-shadow-thumb: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --ios-shadow-dock: 0 16px 40px -10px rgba(0, 0, 0, 0.65);
+
+  --ios-label-primary: #F1F5F9;
+  --ios-label-secondary: #CBD5E1;
+  --ios-label-tertiary: #94A3B8;
+  --ios-label-quaternary: #64748B;
+
+  --ios-blue: #2997FF;
+  --ios-blue-hover: #52ABFF;
+  --ios-blue-tint: rgba(41, 151, 255, 0.16);
+
+  --ios-cyan: #38BDF8;
+  --ios-cyan-bar: #38BDF8;
+  --ios-cyan-tint: rgba(56, 189, 248, 0.15);
+
+  --ios-green: #34D399;
+  --ios-green-dot: #10B981;
+  --ios-green-tint: rgba(16, 185, 129, 0.16);
+
+  --ios-orange: #FBBF24;
+  --ios-orange-dot: #F59E0B;
+  --ios-orange-tint: rgba(245, 158, 11, 0.16);
+
+  --ios-red: #F87171;
+  --ios-red-dot: #EF4444;
+  --ios-red-tint: rgba(239, 68, 68, 0.16);
+
+  --ios-indigo: #818CF8;
+  --ios-indigo-tint: rgba(129, 140, 248, 0.16);
+
+  --primary-color: #2997FF;
+  --primary-dark: #0071E3;
+  --card-hover-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+
+  --ios-table-head-bg: rgba(15, 23, 42, 0.65);
+  --ios-input-bg: rgba(15, 23, 42, 0.72);
+  --ios-modal-bg: #121824;
+  --ios-modal-shell-bg: #0D131F;
 }
 
 *,
@@ -120,10 +201,172 @@ body {
 }
 
 /* =========================================================================
-   Ant Design Vue 1.7.8 全局 iOS 轻量毛玻璃视觉统一
+   Signature Carbon-Sapphire Tech Hero 共享样式
+   （用户端仪表盘 / 账单与用量 / 管理端概览共用，深色科技质感点阵底座）
+   ========================================================================= */
+.tech-carbon-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ios-radius-card);
+  background: linear-gradient(135deg, #0B1221 0%, #111E36 55%, #0D172A 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px -12px rgba(11, 18, 33, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #F8FAFC;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.08) 85%);
+    -webkit-mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.08) 85%);
+    pointer-events: none;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -45%;
+    right: -15%;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(41, 151, 255, 0.24) 0%, transparent 68%);
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* =========================================================================
+   ⌘K 全局快速跳转面板样式（UserLayout / AdminLayout 共享）
+   ========================================================================= */
+.quick-jump-modal {
+  .ant-modal-content {
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--ios-modal-bg) !important;
+    border: 1px solid var(--ios-hairline-strong) !important;
+    box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.34) !important;
+  }
+
+  .ant-modal-body {
+    padding: 0 !important;
+  }
+}
+
+.quick-jump-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ios-hairline);
+
+  .qj-search-icon {
+    font-size: 15px;
+    color: var(--ios-label-tertiary);
+  }
+
+  .qj-input {
+    flex: 1;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ios-label-primary);
+    font-size: 14px;
+    line-height: 1.5;
+
+    &::placeholder {
+      color: var(--ios-label-quaternary);
+    }
+  }
+
+  .qj-esc-kbd {
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--ios-hairline);
+    background: var(--ios-recessed-bg);
+    color: var(--ios-label-tertiary);
+    font-family: var(--ios-font-mono);
+    font-size: 11px;
+  }
+}
+
+.quick-jump-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.quick-jump-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--ios-label-primary);
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover,
+  &.is-active {
+    background: var(--ios-blue-tint);
+    color: var(--ios-blue);
+
+    .qj-item-icon {
+      color: var(--ios-blue);
+    }
+  }
+
+  .qj-item-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .qj-item-icon {
+    font-size: 15px;
+    color: var(--ios-label-tertiary);
+    flex-shrink: 0;
+  }
+
+  .qj-item-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .qj-item-group {
+    font-size: 11.5px;
+    color: var(--ios-label-quaternary);
+    flex-shrink: 0;
+  }
+}
+
+.quick-jump-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--ios-label-tertiary);
+  font-size: 13px;
+}
+
+/* =========================================================================
+   Ant Design Vue 1.7.8 全局精密瓷白 / 曜石暗色视觉统一
    ========================================================================= */
 
-/* 卡片：光学白瓷玻璃（0 backdrop-filter） */
+/* 卡片：光学白瓷层（0 backdrop-filter） */
 .ant-card {
   background: var(--ios-card-bg);
   border: 1px solid var(--ios-glass-rim);
@@ -137,7 +380,7 @@ body {
 
   .ant-card-head {
     background: transparent;
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
     padding: 0 20px;
     min-height: 52px;
     color: var(--ios-label-primary);
@@ -158,25 +401,26 @@ body {
   }
 }
 
-/* 按钮：iOS 克制圆角与主色 */
+/* 按钮：精密圆角与克制主色 */
 .ant-btn {
   border-radius: var(--ios-radius-control);
   font-weight: 500;
-  border-color: var(--ios-hairline);
+  border-color: var(--ios-hairline-strong);
   color: var(--ios-label-primary);
   background: var(--ios-grouped-bg);
   box-shadow: var(--ios-specular-top);
+  white-space: nowrap;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
 
   &:hover,
   &:focus {
     color: var(--ios-blue);
-    border-color: rgba(0, 122, 255, 0.35);
+    border-color: rgba(0, 113, 227, 0.42);
     background: var(--ios-card-solid);
   }
 
   &:active {
-    transform: scale(0.98);
+    transform: scale(0.985);
   }
 
   &.ant-btn-primary {
@@ -184,7 +428,7 @@ body {
     border-color: var(--ios-blue);
     color: #ffffff;
     font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px -4px rgba(0, 122, 255, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px -4px rgba(0, 113, 227, 0.42);
 
     &:hover,
     &:focus {
@@ -202,7 +446,7 @@ body {
 
     &.ant-btn-background-ghost {
       background: var(--ios-red-tint);
-      border-color: rgba(255, 59, 48, 0.25);
+      border-color: rgba(239, 68, 68, 0.28);
       color: var(--ios-red);
     }
   }
@@ -235,19 +479,19 @@ body {
 .ant-select-selection,
 .ant-calendar-picker-input.ant-input {
   border-radius: var(--ios-radius-control) !important;
-  border-color: var(--ios-hairline);
-  background: rgba(255, 255, 255, 0.86);
+  border-color: var(--ios-hairline-strong);
+  background: var(--ios-input-bg);
   color: var(--ios-label-primary);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 
   &:hover {
-    border-color: var(--ios-hairline-strong);
+    border-color: var(--ios-blue);
   }
 
   &:focus,
   &.ant-input-number-focused,
   &.ant-select-focused {
-    background: #ffffff;
+    background: var(--ios-card-solid);
     border-color: var(--ios-blue);
     box-shadow: 0 0 0 3px var(--ios-blue-tint);
   }
@@ -264,32 +508,41 @@ body {
 .ant-popover-inner,
 .ant-calendar {
   border-radius: 14px;
-  border: 0.5px solid var(--ios-hairline);
-  box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.18), 0 0 0 0.5px rgba(15, 23, 42, 0.05);
+  border: 1px solid var(--ios-hairline);
+  background: var(--ios-modal-bg);
+  box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.18), 0 0 0 1px var(--ios-hairline);
+}
+
+.ant-select-dropdown-menu-item,
+.ant-dropdown-menu-item {
+  color: var(--ios-label-primary);
 }
 
 .ant-select-dropdown-menu-item-active:not(.ant-select-dropdown-menu-item-disabled),
-.ant-select-dropdown-menu-item:hover:not(.ant-select-dropdown-menu-item-disabled) {
+.ant-select-dropdown-menu-item:hover:not(.ant-select-dropdown-menu-item-disabled),
+.ant-dropdown-menu-item:hover {
   background: var(--ios-blue-tint);
+  color: var(--ios-blue);
 }
 
-/* 苹果原生绿色开关 */
+/* 开关 */
 .ant-switch {
-  background: rgba(120, 120, 128, 0.28);
+  background: rgba(100, 116, 139, 0.34);
 
   &.ant-switch-checked {
     background: var(--ios-green-dot);
   }
 }
 
-/* iOS 分段控制器风格的 Radio Button Group */
+/* 分段控制器风格的 Radio Button Group */
 .ant-radio-group-solid,
 .ant-radio-group {
   .ant-radio-button-wrapper {
-    border-color: var(--ios-hairline);
+    border-color: var(--ios-hairline-strong);
     color: var(--ios-label-secondary);
-    background: rgba(255, 255, 255, 0.72);
+    background: var(--ios-input-bg);
     font-weight: 500;
+    white-space: nowrap;
 
     &:first-child {
       border-radius: 9px 0 0 9px;
@@ -313,24 +566,25 @@ body {
   }
 }
 
-/* 表格：干净无杂色、细分割线、清晰可读 */
+/* 表格：精密冷灰表头、清晰分隔线、等宽可读 */
 .ant-table {
   color: var(--ios-label-primary);
   background: transparent;
 
   .ant-table-thead > tr > th {
-    background: rgba(242, 245, 250, 0.72);
+    background: var(--ios-table-head-bg);
     color: var(--ios-label-tertiary);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
     padding: 12px 16px;
   }
 
   .ant-table-tbody > tr > td {
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
     padding: 13px 16px;
+    color: var(--ios-label-primary);
     transition: background-color 0.14s ease;
   }
 
@@ -341,23 +595,23 @@ body {
   .ant-table-placeholder {
     background: transparent;
     border-bottom: none;
+    color: var(--ios-label-tertiary);
   }
 }
 
-/* Tag：iOS 柔和药丸 */
+/* Tag：精致药丸 */
 .ant-tag {
   border-radius: 999px;
   font-weight: 500;
   border-color: transparent;
-  background: rgba(118, 118, 128, 0.11);
+  background: var(--ios-recessed-bg);
   color: var(--ios-label-secondary);
   padding: 0 9px;
   line-height: 22px;
 
-  /* 修复 Ant Design Vue 1.7.8 中 <a-tag color="default"> 被误标为 .ant-tag-has-color 导致浅底白字不可见 */
   &.ant-tag-has-color:not([style*="background-color"]),
   &.ant-tag-has-color[style*="background-color: default"] {
-    background: rgba(118, 118, 128, 0.11);
+    background: var(--ios-recessed-bg);
     color: var(--ios-label-secondary);
   }
 
@@ -389,41 +643,49 @@ body {
   }
 
   &.ant-tag-cyan {
-    background: rgba(50, 173, 230, 0.14);
-    color: #0071a4;
+    background: var(--ios-cyan-tint);
+    color: var(--ios-cyan);
   }
 }
 
 /* Alert 提示条 */
 .ant-alert {
-  border-radius: 14px;
-  border-width: 0.5px;
+  border-radius: 12px;
+  border-width: 1px;
+  color: var(--ios-label-primary);
+
+  .ant-alert-message,
+  .ant-alert-description {
+    color: var(--ios-label-primary);
+  }
 
   &.ant-alert-info {
-    background: rgba(0, 122, 255, 0.07);
-    border-color: rgba(0, 122, 255, 0.18);
+    background: var(--ios-blue-tint);
+    border-color: rgba(0, 113, 227, 0.20);
   }
 
   &.ant-alert-warning {
-    background: rgba(255, 149, 0, 0.08);
-    border-color: rgba(255, 149, 0, 0.22);
+    background: var(--ios-orange-tint);
+    border-color: rgba(245, 158, 11, 0.24);
   }
 
   &.ant-alert-success {
-    background: rgba(52, 199, 89, 0.08);
-    border-color: rgba(52, 199, 89, 0.22);
+    background: var(--ios-green-tint);
+    border-color: rgba(16, 185, 129, 0.24);
   }
 
   &.ant-alert-error {
-    background: rgba(255, 59, 48, 0.08);
-    border-color: rgba(255, 59, 48, 0.22);
+    background: var(--ios-red-tint);
+    border-color: rgba(239, 68, 68, 0.24);
   }
 }
 
 /* Tabs */
 .ant-tabs {
+  color: var(--ios-label-primary);
+
   .ant-tabs-bar {
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
   }
 
   .ant-tabs-tab {
@@ -449,10 +711,16 @@ body {
 
 /* Pagination */
 .ant-pagination {
+  color: var(--ios-label-secondary);
+
   .ant-pagination-item {
     border-radius: 8px;
-    border-color: var(--ios-hairline);
+    border-color: var(--ios-hairline-strong);
     background: var(--ios-grouped-bg);
+
+    a {
+      color: var(--ios-label-primary);
+    }
 
     &.ant-pagination-item-active {
       border-color: var(--ios-blue);
@@ -467,26 +735,28 @@ body {
   .ant-pagination-prev .ant-pagination-item-link,
   .ant-pagination-next .ant-pagination-item-link {
     border-radius: 8px;
-    border-color: var(--ios-hairline);
+    border-color: var(--ios-hairline-strong);
     background: var(--ios-grouped-bg);
+    color: var(--ios-label-secondary);
   }
 }
 
-/* Modal & Drawer：iOS 卡片圆角 + 全局防越界 */
+/* Modal & Drawer */
 .ant-modal {
   max-width: calc(100vw - 24px) !important;
 
   .ant-modal-content {
-    border-radius: 20px;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid var(--ios-glass-rim);
-    box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.24), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+    border-radius: 18px;
+    background: var(--ios-modal-bg);
+    border: 1px solid var(--ios-hairline-strong);
+    box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.24);
     overflow: hidden;
+    color: var(--ios-label-primary);
   }
 
   .ant-modal-header {
     background: transparent;
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
     padding: 16px 22px;
 
     .ant-modal-title {
@@ -496,12 +766,16 @@ body {
     }
   }
 
+  .ant-modal-close {
+    color: var(--ios-label-tertiary);
+  }
+
   .ant-modal-body {
     padding: 20px 22px;
   }
 
   .ant-modal-footer {
-    border-top: 0.5px solid var(--ios-hairline);
+    border-top: 1px solid var(--ios-hairline);
     padding: 12px 22px;
   }
 }
@@ -513,16 +787,63 @@ body {
 
   .ant-drawer-content {
     background: var(--ios-glass-chrome-strong);
+    color: var(--ios-label-primary);
   }
 
   .ant-drawer-header {
     background: transparent;
-    border-bottom: 0.5px solid var(--ios-hairline);
+    border-bottom: 1px solid var(--ios-hairline);
   }
 
   .ant-drawer-title {
     color: var(--ios-label-primary);
     font-weight: 600;
+  }
+
+  .ant-drawer-close {
+    color: var(--ios-label-tertiary);
+  }
+}
+
+/* 深色模式额外表单与文字可读性兜底 */
+html[data-theme="dark"] {
+  .ant-form-item-label > label,
+  .ant-descriptions-title,
+  .ant-descriptions-item-label,
+  .ant-descriptions-item-content,
+  .ant-statistic-title,
+  .ant-statistic-content,
+  .ant-empty-description,
+  .ant-modal-confirm-title,
+  .ant-modal-confirm-content {
+    color: var(--ios-label-primary);
+  }
+
+  .ant-select-arrow,
+  .ant-calendar-picker-icon,
+  .ant-input-prefix,
+  .ant-input-suffix {
+    color: var(--ios-label-tertiary);
+  }
+
+  .ant-calendar-range-picker-input {
+    background: transparent;
+    color: var(--ios-label-primary);
+  }
+
+  .ant-calendar-header a,
+  .ant-calendar-date,
+  .ant-calendar-column-header {
+    color: var(--ios-label-primary);
+  }
+
+  .ant-calendar-last-month-cell .ant-calendar-date,
+  .ant-calendar-next-month-btn-day .ant-calendar-date {
+    color: var(--ios-label-quaternary);
+  }
+
+  .ant-divider {
+    background: var(--ios-hairline);
   }
 }
 
@@ -568,7 +889,7 @@ body {
    ========================================================================= */
 @media (max-width: 768px) {
   .ant-card {
-    border-radius: 16px;
+    border-radius: 14px;
 
     .ant-card-head {
       padding: 0 14px;
@@ -602,7 +923,7 @@ body {
     top: 16px;
 
     .ant-modal-content {
-      border-radius: 18px;
+      border-radius: 16px;
     }
 
     .ant-modal-header {
@@ -625,7 +946,6 @@ body {
     padding: 20px 16px 16px;
   }
 
-  /* 移动端表格默认横向可滑且禁用窄屏固定列互相压盖 */
   .ant-table-wrapper {
     max-width: 100%;
     overflow-x: auto;
@@ -640,7 +960,6 @@ body {
     }
   }
 
-  /* 移动端 inline 表单自动换行全宽，防止挤出屏幕 */
   .ant-form-inline {
     display: flex;
     flex-wrap: wrap;
@@ -653,7 +972,6 @@ body {
     }
   }
 
-  /* 移动端日期区间选择框防止撑破视口 */
   .ant-calendar-picker {
     max-width: 100% !important;
   }
@@ -663,12 +981,10 @@ body {
     overflow-x: auto;
   }
 
-  /* 移动端分段按钮允许横向轻扫不挤断 */
   .ant-radio-group {
     max-width: 100%;
   }
 
-  /* 移动端分页居中紧凑 */
   .ant-table-pagination.ant-pagination {
     float: none;
     display: flex;

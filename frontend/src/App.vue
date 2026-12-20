@@ -1,6 +1,6 @@
 <template>
   <div id="app">
-    <!-- 静态柔光环境底色（零动画、零滤镜，提供 iOS 毛玻璃通透层次） -->
+    <!-- 静态柔光环境底色（零动画、零滤镜，提供纯净瓷白/暗色层次） -->
     <div class="global-aurora-bg"></div>
     <router-view />
   </div>
@@ -8,7 +8,19 @@
 
 <script>
 export default {
-  name: 'App'
+  name: 'App',
+  created() {
+    try {
+      const saved = localStorage.getItem('xiaole_theme')
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark')
+      } else {
+        document.documentElement.removeAttribute('data-theme')
+      }
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
 }
 </script>
 
@@ -19,17 +31,18 @@ export default {
   position: relative;
 }
 
-/* 静态 iOS 柔光画布背景（低开销单层合成） */
+/* 静态冷瓷白 / 曜石暗色画布背景 */
 .global-aurora-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--ios-ambient-bg, linear-gradient(180deg, #eef2f7 0%, #e9edf4 100%));
+  background: var(--ios-ambient-bg, linear-gradient(180deg, #F4F7FB 0%, #EDF1F7 100%));
   pointer-events: none;
+  transition: background 0.2s ease;
 }
 
 .gradient-text {
-  color: var(--ios-blue, #007aff);
+  color: var(--ios-blue, #0071E3);
 }
 
 /* Override Ant Design default layout backgrounds */
@@ -42,8 +55,8 @@ export default {
 
 body {
   margin: 0;
-  background-color: var(--ios-canvas-solid, #ebf0f6);
-  color: var(--ios-label-primary, #1c1c1e);
+  background-color: var(--ios-canvas-solid, #EEF2F7);
+  color: var(--ios-label-primary, #0F172A);
 }
 
 /* Lightweight local replacement for Animate.css classes used by existing pages */

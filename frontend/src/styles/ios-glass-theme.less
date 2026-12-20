@@ -994,3 +994,16 @@ html[data-theme="dark"] {
     margin: 14px 0 4px;
   }
 }
+
+html[data-theme="dark"] .model-avatar-mini.is-brand {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+html[data-theme="dark"] .model-avatar-mini.is-brand.is-mono-dark .model-brand-logo {
+  filter: invert(1) brightness(1.15);
+}
+
+html[data-theme="dark"] .model-avatar-mini.is-brand.brand-kimi .model-brand-logo {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1);
+}

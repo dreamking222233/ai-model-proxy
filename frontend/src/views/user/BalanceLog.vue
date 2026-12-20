@@ -303,7 +303,18 @@
           <!-- 模型列 -->
           <template slot="col_model" slot-scope="text, record">
             <div class="model-cell">
-              <div class="model-avatar-mini" :style="{ background: getAvatarBg(getDisplayModel(record)) }">{{ getDisplayModel(record).charAt(0).toUpperCase() }}</div>
+              <div
+                v-if="getModelLogo(getDisplayModel(record))"
+                class="model-avatar-mini is-brand"
+                :class="getModelLogo(getDisplayModel(record)).cls"
+              >
+                <img
+                  :src="getModelLogo(getDisplayModel(record)).src"
+                  :alt="getModelLogo(getDisplayModel(record)).label"
+                  class="model-brand-logo"
+                />
+              </div>
+              <div v-else class="model-avatar-mini" :style="{ background: getAvatarBg(getDisplayModel(record)) }">{{ getDisplayModel(record).charAt(0).toUpperCase() }}</div>
               <span class="model-name-text">{{ getDisplayModel(record) }}</span>
             </div>
           </template>
@@ -425,7 +436,18 @@
             >
               <div class="ml-head">
                 <div class="model-cell">
-                  <div class="model-avatar-mini" :style="{ background: getAvatarBg(getDisplayModel(record)) }">
+                  <div
+                    v-if="getModelLogo(getDisplayModel(record))"
+                    class="model-avatar-mini is-brand"
+                    :class="getModelLogo(getDisplayModel(record)).cls"
+                  >
+                    <img
+                      :src="getModelLogo(getDisplayModel(record)).src"
+                      :alt="getModelLogo(getDisplayModel(record)).label"
+                      class="model-brand-logo"
+                    />
+                  </div>
+                  <div v-else class="model-avatar-mini" :style="{ background: getAvatarBg(getDisplayModel(record)) }">
                     {{ getDisplayModel(record).charAt(0).toUpperCase() }}
                   </div>
                   <div class="ml-model-meta">
@@ -848,6 +870,23 @@ import { formatDate as formatLocalDate } from '@/utils'
 import { getModelSeriesLabel } from '@/constants/modelSeries'
 import { formatRequestReasoning } from '@/utils/requestReasoning'
 import UsageStats from '@/views/user/UsageStats.vue'
+import openaiLogo from '@/assets/provider-icons/openai.svg'
+import anthropicLogo from '@/assets/provider-icons/anthropic.svg'
+import googleLogo from '@/assets/provider-icons/google.svg'
+import grokLogo from '@/assets/provider-icons/grok.svg'
+import deepseekLogo from '@/assets/provider-icons/deepseek.svg'
+import kimiLogo from '@/assets/provider-icons/kimi.svg'
+import glmLogo from '@/assets/provider-icons/glm.svg'
+
+const MODEL_BRAND_LOGOS = [
+  { match: n => n.includes('gpt') || n.includes('openai') || n.includes('chatgpt') || n.includes('codex') || /^o[134]($|[-_])/i.test(n), src: openaiLogo, label: 'GPT', cls: 'is-mono-dark brand-gpt' },
+  { match: n => n.includes('claude') || n.includes('anthropic'), src: anthropicLogo, label: 'Claude', cls: 'brand-claude' },
+  { match: n => n.includes('gemini') || n.includes('google') || n.includes('imagen') || n.includes('veo'), src: googleLogo, label: 'Gemini', cls: 'brand-gemini' },
+  { match: n => n.includes('grok') || n.includes('xai'), src: grokLogo, label: 'Grok', cls: 'is-mono-dark brand-grok' },
+  { match: n => n.includes('deepseek'), src: deepseekLogo, label: 'DeepSeek', cls: 'brand-deepseek' },
+  { match: n => n.includes('kimi') || n.includes('moonshot'), src: kimiLogo, label: 'Kimi', cls: 'is-mono-dark brand-kimi' },
+  { match: n => n.includes('glm') || n.includes('zhipu'), src: glmLogo, label: 'GLM', cls: 'brand-glm' }
+]
 
 export default {
   name: 'BalanceLog',
@@ -1144,6 +1183,16 @@ export default {
     getStatusLabel(status) {
       const map = { success: '成功', error: '失败', failed: '失败', timeout: '超时', pending: '进行中' }
       return map[status] || status || '未知'
+    },
+    getModelLogo(name) {
+      if (!name) return null
+      const lower = String(name).toLowerCase().trim()
+      for (let i = 0; i < MODEL_BRAND_LOGOS.length; i++) {
+        if (MODEL_BRAND_LOGOS[i].match(lower)) {
+          return MODEL_BRAND_LOGOS[i]
+        }
+      }
+      return null
     },
     getAvatarBg(name) {
       const colors = ['#007aff', '#5856d6', '#30b0c7', '#34c759', '#ff9500', '#636366']
@@ -2134,6 +2183,20 @@ export default {
       font-weight: 700;
       color: #ffffff;
       flex-shrink: 0;
+
+      &.is-brand {
+        background: var(--ios-card-solid, #ffffff);
+        border: 1px solid var(--ios-hairline, rgba(15, 23, 42, 0.08));
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        padding: 4px;
+      }
+
+      .model-brand-logo {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        display: block;
+      }
     }
 
     .model-name-text {
